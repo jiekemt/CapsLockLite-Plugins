@@ -1,4 +1,35 @@
 {
   "schema_version": 1,
-  "plugins": []
+  "plugins": [
+    {
+      "name": "自动排版",
+      "repo": "https://github.com/jiekemt/capslocklite-plugin-autosubtitle",
+      "added_at": "2026-12-29T15:03:31Z"
+    },
+    {
+      "name": "全局批注",
+      "repo": "https://github.com/jiekemt/capslocklite-plugin-annotation",
+      "added_at": "2026-12-29T15:03:31Z"
+    },
+    {
+      "name": "屏幕放大镜",
+      "repo": "https://github.com/jiekemt/capslocklite-plugin-magnifier",
+      "added_at": "2026-12-29T15:03:31Z"
+    },
+    {
+      "name": "屏幕数字小键盘",
+      "repo": "https://github.com/jiekemt/capslocklite-plugin-numpad",
+      "added_at": "2026-12-29T15:03:31Z"
+    },
+    {
+      "name": "输入法工具",
+      "repo": "https://github.com/jiekemt/capslocklite-plugin-ime-tools",
+      "added_at": "2026-12-29T15:03:31Z"
+    },
+    {
+      "name": "切换扬声器",
+      "repo": "https://github.com/jiekemt/capslocklite-plugin-speaker-switcher",
+      "added_at": "2026-12-29T15:03:31Z"
+    }
+  ]
 }

@@ -40,16 +40,17 @@
 ## 4. 向市场提交 PR
 
 1. Fork <https://github.com/jiekemt/CapsLockLite-Plugins>。
-2. 编辑 `plugins.json`，在 `plugins` 数组中追加一条只包含 `name` 和 `repo` 的记录：
+2. 编辑 `plugins.json`，在 `plugins` 数组中追加一条只包含 `name`、`repo` 和 `added_at` 的记录：
 
    ```json
    {
      "name": "你的插件显示名",
-     "repo": "https://github.com/<owner>/capslocklite-plugin-<slug>"
+     "repo": "https://github.com/<owner>/capslocklite-plugin-<slug>",
+     "added_at": "2026-12-30T10:00:00Z"
    }
    ```
 
-3. 保持 `schema_version` 为 `1`，不要写入版本、Star、图标、描述、SHA 或时间等字段。
+3. 保持 `schema_version` 为 `1`；`added_at` 为 UTC 收录时间（`YYYY-MM-DDTHH:MM:SSZ`），维护者合并时可按实际合并时间更新。不要写入版本、Star、图标、描述、SHA 或其他字段。
 4. 提交 PR，按模板说明权限、网络访问、许可证和本地验证结果。
 5. 等待 GitHub Actions 校验通过和人工审查；审查规则见 [REVIEW.md](REVIEW.md)。
 

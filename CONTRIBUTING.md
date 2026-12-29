@@ -11,16 +11,17 @@
 
 ## 提交 PR
 
-1. Fork 本仓库并修改 `plugins.json`，只添加一条：
+1. Fork 本仓库并修改 `plugins.json`，添加一条记录：
 
    ```json
    {
      "name": "插件显示名称",
-     "repo": "https://github.com/<owner>/capslocklite-plugin-<slug>"
+     "repo": "https://github.com/<owner>/capslocklite-plugin-<slug>",
+     "added_at": "2026-12-30T10:00:00Z"
    }
    ```
 
-2. `name` 必须与插件仓库最新 Release 中 `plugin.json` 的 `name` 完全一致；不要在这里填写版本、Star、图标、描述、SHA 或其他字段。
+2. `name` 必须与插件仓库最新 Release 中 `plugin.json` 的 `name` 完全一致；`added_at` 填 UTC 收录时间（`YYYY-MM-DDTHH:MM:SSZ`），维护者合并时可按实际合并时间调整。不要填写版本、Star、图标、描述、SHA 或其他字段。
 3. 按 [PR 模板](.github/PULL_REQUEST_TEMPLATE.md) 填写说明，确认 CI 全部通过。
 4. 维护者按规定审查后合并；合并后客户端即可从 `plugins.json` 发现该插件。
 
@@ -34,7 +35,7 @@
 - [ ] `plugin.cs` 仅使用 C# 5 语法，只有一个公开 `IPlugin` 实现，编译通过。
 - [ ] `plugin.json.version` 与最新 Release tag（去掉 `v`）一致，`source_sha256` 匹配 `plugin.cs`。
 - [ ] 若提供 `icon.png`，为 48–512px 的 1:1 PNG、≤256 KiB，并在 `plugin.json` 写入匹配的 `icon_sha256`。
-- [ ] 插件 Id、显示名称在全市场唯一；`plugins.json` 只改动 `name` 与 `repo`。
+- [ ] 插件 Id、显示名称在全市场唯一；`plugins.json` 只改动 `name`、`repo` 与 `added_at`。
 - [ ] PR 中如实说明插件权限、网络访问、写入位置和隐私影响。
 
 安全问题和违规插件请通过主仓库的 [SECURITY.md](https://github.com/jiekemt/CapsLockLite/blob/main/SECURITY.md) 私下报告，或联系维护者。

@@ -4,7 +4,7 @@
 
 ## 名单格式
 
-`plugins.json` 只记录每个过审插件的显示名称和 GitHub 仓库链接：
+`plugins.json` 记录每个过审插件的显示名称、GitHub 仓库链接和 UTC 收录时间：
 
 ```json
 {
@@ -12,13 +12,14 @@
   "plugins": [
     {
       "name": "示例插件",
-      "repo": "https://github.com/example/capslocklite-plugin-example"
+      "repo": "https://github.com/example/capslocklite-plugin-example",
+      "added_at": "2026-12-29T14:00:00Z"
     }
   ]
 }
 ```
 
-市场名单不保存版本、commit、SHA-256、Star、图标、描述或更新时间。客户端会从每个插件自己的 GitHub 仓库读取：
+市场名单不保存版本、commit、SHA-256、Star、图标或描述；只额外保存市场收录时间 `added_at`。客户端会从每个插件自己的 GitHub 仓库读取：
 
 - 仓库元数据与 Star 数；
 - 最新正式 Release 与 tag（`vMAJOR.MINOR.PATCH`）；

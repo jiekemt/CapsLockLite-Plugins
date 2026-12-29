@@ -11,7 +11,7 @@
 
 ## 客户端如何判断更新
 
-- 读取市场名单 `plugins.json`，只取 `name` 与 `repo`。
+- 读取市场名单 `plugins.json`，只取 `name`、`repo` 与 `added_at`。
 - 从每个仓库的 GitHub API 读取 Star 数与最新正式 Release 的 tag。
 - 按该 tag 读取仓库根目录 `plugin.json`，校验版本/ID/hash；再下载 `plugin.cs` 并校验 `source_sha256`，按需下载并校验 `icon.png`。
 - 对已通过市场安装的插件，将最新版本与本地安装记录中的版本和源码哈希比较：版本更高、或同一版本但源码哈希变化时显示更新。

@@ -17,4 +17,4 @@
 - [ ] 最新正式 Release tag 为 `vX.Y.Z`，与 `plugin.json.version` 一致
 - [ ] `plugin.json.source_sha256` 与 `plugin.cs` 一致；图标哈希（如有）一致
 - [ ] 已在本地 CapsLock Lite 导入、信任、触发测试通过
-- [ ] `plugins.json` 只修改了与本次插件相关的 `name` 与 `repo` 记录
+- [ ] `plugins.json` 只修改了与本次插件相关的 `name`、`repo` 与 `added_at` 记录

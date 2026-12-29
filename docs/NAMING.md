@@ -28,6 +28,11 @@
 - GitHub Release tag 必须是 `vMAJOR.MINOR.PATCH`，并等于 `v` + `plugin.json.version`，例如版本 `1.4.0` 对应 tag `v1.4.0`。
 - 任何对 `plugin.cs`、`plugin.json` 或 `icon.png` 的已发布修改都必须使用更高版本和新 tag，不能移动旧 tag。
 
+## 收录时间
+
+- `plugins.json.added_at` 使用 UTC 时间，格式固定为 `YYYY-MM-DDTHH:MM:SSZ`，例如 `2026-12-30T10:00:00Z`。
+- 它表示插件首次上架市场的时间，由申报 PR 填写、维护者在合并时确认；不是插件仓库创建时间或插件版本发布时间。
+
 ## 文件名
 
 - 固定源码名：`plugin.cs`。

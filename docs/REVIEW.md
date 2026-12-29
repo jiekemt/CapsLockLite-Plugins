@@ -6,7 +6,7 @@
 
 每次 PR 与 `main` 更新都会运行：
 
-1. `plugins.json` 符合 [schema](../schema/plugins.schema.json)，每项严格只有 `name`、`repo`。
+1. `plugins.json` 符合 [schema](../schema/plugins.schema.json)，每项严格只有 `name`、`repo`、`added_at`；`added_at` 为合法的 UTC 时间 `YYYY-MM-DDTHH:MM:SSZ`。
 2. 名称非空、1–60 字符、不重复；仓库链接为规范 GitHub URL，仓库名符合 `capslocklite-plugin-<slug>`，仓库公开且未归档，仓库不重复。
 3. 读取每个仓库最新正式 Release：tag 必须为 `vMAJOR.MINOR.PATCH` 且非 draft/prerelease；根目录存在 `plugin.json` 与 `plugin.cs`。
 4. `plugin.json` 字段完整、无未知字段；`version` 与 tag 一致；`name` 与名单一致；`id` 符合规则且在所有名单中唯一；`source_sha256` 与 `plugin.cs` 一致。

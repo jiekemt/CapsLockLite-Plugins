@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Validate CapsLock Lite plugin registry, plugin manifests and icons."""
 
+import datetime
 import hashlib
 import json
 import os
@@ -22,6 +23,7 @@ PLUGIN_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*(?:\.[a-z0-9][a-z0-9_-]*)+$")
 VERSION_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 TAG_RE = re.compile(r"^v((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
+ADDED_AT_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
 GITHUB_REPO_RE = re.compile(r"^https://github\.com/([A-Za-z0-9][A-Za-z0-9-]{0,38})/([A-Za-z0-9._-]+)$")
 
 MAX_PLUGINS = 500
@@ -175,14 +177,21 @@ def validate_registry(data):
     entries = []
     for index, item in enumerate(plugins):
         label = "plugins[%d]" % index
-        if not isinstance(item, dict) or set(item.keys()) != {"name", "repo"}:
-            raise ValidationError(label + ": each plugin must contain only name and repo")
+        if not isinstance(item, dict) or set(item.keys()) != {"name", "repo", "added_at"}:
+            raise ValidationError(label + ": each plugin must contain only name, repo and added_at")
         name = item["name"]
         repo = item["repo"]
+        added_at = item["added_at"]
         if not isinstance(name, str) or not (1 <= len(name) <= 60) or any(ch in name for ch in "\r\n\t") or name != name.strip():
             raise ValidationError(label + ": name must be 1-60 trimmed single-line characters")
         if not isinstance(repo, str):
             raise ValidationError(label + ": repo must be a string")
+        if not isinstance(added_at, str) or not ADDED_AT_RE.match(added_at):
+            raise ValidationError(label + ": added_at must be UTC time formatted YYYY-MM-DDTHH:MM:SSZ")
+        try:
+            datetime.datetime.strptime(added_at, "%Y-%m-%dT%H:%M:%SZ")
+        except ValueError:
+            raise ValidationError(label + ": added_at is not a valid UTC date-time")
         match = GITHUB_REPO_RE.match(repo)
         if not match:
             raise ValidationError(label + ": repo must be https://github.com/<owner>/<repo>")
@@ -199,7 +208,7 @@ def validate_registry(data):
             raise ValidationError(label + ": duplicate repository (also at plugins[%d])" % seen_repos[repo_key])
         seen_names[name_key] = index
         seen_repos[repo_key] = index
-        entries.append((name, owner, repo_name, repo))
+        entries.append((name, owner, repo_name, repo, added_at))
     return entries
 
 def validate_entry(name, owner, repo_name, repo):
@@ -287,7 +296,7 @@ def main():
     except Exception as exc:
         errors.append("template: " + str(exc))
     ids = {}
-    for name, owner, repo_name, repo in entries:
+    for name, owner, repo_name, repo, added_at in entries:
         try:
             plugin_id, original_id = validate_entry(name, owner, repo_name, repo)
             if plugin_id in ids:

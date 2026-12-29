@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "com.example.capslocklite.example",
+  "name": "Example Plugin",
+  "version": "1.0.0",
+  "author": "Your Name",
+  "description": "A minimal CapsLock Lite plugin template.",
+  "license": "MIT",
+  "min_host_version": "1.32.1",
+  "source_sha256": "0d259e7ce5e84855c8497e64768feb59f9148478c18a460683047d9d279bfe78"
+}

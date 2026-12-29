@@ -1,0 +1,36 @@
+# 命名规则
+
+统一的命名格式是为了让所有开源 CapsLock Lite 插件在 GitHub 上容易被查找、识别和审查。
+
+## GitHub 仓库
+
+- 格式：`capslocklite-plugin-<slug>`，全部小写 ASCII。
+- `<slug>` 使用短横线分词：`[a-z0-9]+(?:-[a-z0-9]+)*`，长度 2–40 字符。
+- 整个仓库名不超过 60 字符，例如：`capslocklite-plugin-ime-tools`。
+- 仓库必须公开、非归档，添加 GitHub topics：`capslocklite-plugin` 和 `capslocklite`。
+- 市场名单中的 `repo` 必须使用 `https://github.com/<owner>/<repo>` 形式，不要带 `.git`、查询参数或锚点。
+
+## 插件显示名称
+
+- `plugins.json.name` 与 `plugin.json.name` 必须完全一致，1–60 字符，不能包含换行、制表符。
+- 名称在整个名单中不能重复（不区分大小写）。
+- 未提供图标时，客户端取名称的第一个 Unicode 文本元素作为图标字符；因此名称开头不能是空白。
+
+## 插件 Id
+
+- 沿用主程序规则：小写字母、数字、下划线、短横线组成的点分标识，至少两段，例如 `com.example.screenshot`。
+- 最长 64 字符，必须是反向域名风格且在整个市场中唯一。
+- 插件动作 Id 在插件内部唯一，由宿主拼接为 `plugin.<插件Id>.<动作Id>`。
+
+## 版本号与 tag
+
+- `plugin.json.version` 使用严格的 `MAJOR.MINOR.PATCH` 三段数字，不写 `v` 前缀，不使用 prerelease 或 build 后缀。
+- GitHub Release tag 必须是 `vMAJOR.MINOR.PATCH`，并等于 `v` + `plugin.json.version`，例如版本 `1.4.0` 对应 tag `v1.4.0`。
+- 任何对 `plugin.cs`、`plugin.json` 或 `icon.png` 的已发布修改都必须使用更高版本和新 tag，不能移动旧 tag。
+
+## 文件名
+
+- 固定源码名：`plugin.cs`。
+- 固定清单名：`plugin.json`。
+- 可选图标名：`icon.png`。
+- 必需文档：`README.md`、`LICENSE`。

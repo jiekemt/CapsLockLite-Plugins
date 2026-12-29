@@ -1,0 +1,43 @@
+name: validate-market
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'plugins.json'
+      - 'schema/**'
+      - 'examples/**'
+      - 'docs/**'
+      - 'tools/**'
+      - '.github/workflows/validate.yml'
+  pull_request:
+    paths:
+      - 'plugins.json'
+      - 'schema/**'
+      - 'examples/**'
+      - 'docs/**'
+      - 'tools/**'
+      - '.github/workflows/validate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  registry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate registry, manifests and icons
+        run: python3 tools/validate_registry.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  compile:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile plugins against latest CapsLock Lite host
+        shell: pwsh
+        run: ./tools/compile_plugins.ps1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -33,7 +33,7 @@
 
 ## 收录时间
 
-- `plugins.json.added_at` 使用 UTC 时间，格式固定为 `YYYY-MM-DDTHH:MM:SSZ`，例如 `2026-12-30T10:00:00Z`。
+- `plugins.json.added_at` 使用 UTC 时间，格式固定为 `YYYY-MM-DDTHH:MM:SSZ`，例如 `2026-12-30T10:00:00Z`（即北京时间 `2026-12-30 18:00`）。面向维护者的同步报告、issue 与审批日志统一按北京时间展示，`--added-at` 也接受北京时间 `YYYY-MM-DD HH:MM[:SS]` 并自动转换为 UTC 存储。
 - 它表示插件首次上架市场的时间，由申报 PR 填写、维护者在合并时确认；不是插件仓库创建时间或插件版本发布时间。
 
 ## 文件名

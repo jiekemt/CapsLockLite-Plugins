@@ -48,7 +48,7 @@
    python3 tools/validate_registry.py
    ```
 
-   `name` 必须与 `plugin.json.name` 完全一致；`added_at` 默认取当前 UTC 时间，维护者合并时可按实际合并时间调整。名称查重会先做 Unicode NFKC 规范化、折叠连续空白并忽略大小写，与已有插件重名会直接失败并列出冲突插件。不要手写版本、Star、描述、SHA、图标或其他字段。
+   `name` 必须与 `plugin.json.name` 完全一致；`added_at` 默认取当前时间并以 UTC（`Z`）写入名单，可用 `--added-at "2026-12-31 08:00"` 按北京时间指定，维护者合并时可按实际合并时间调整。名称查重会先做 Unicode NFKC 规范化、折叠连续空白并忽略大小写，与已有插件重名会直接失败并列出冲突插件。不要手写版本、Star、描述、SHA、图标或其他字段。
 3. 保持 `schema_version` 为 `2`，提交更新后的 `plugins.json`。**不再需要提交 `icons/<slug>.json` 或运行 `sync_icons.py`。**
 4. 提交 PR，按模板说明权限、网络访问、许可证和本地验证结果。
 5. 等待 GitHub Actions 校验通过和人工审查；审查规则见 [REVIEW.md](REVIEW.md)。

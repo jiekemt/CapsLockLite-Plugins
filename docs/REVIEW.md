@@ -16,6 +16,7 @@ CI 只需离线运行，不访问各插件仓库：
 
 - `sync-registry` 定时工作流负责校验上游：仓库公开且未归档、最新正式 Release tag、`plugin.json` 字段与 `icon`、`plugin.cs` 与 `source_sha256` 一致，并校验待审查版本内容。每个插件只调用 GitHub API 2 次（仓库元数据与最新 Release），`plugin.json`/`plugin.cs` 各读取一次原始文件。
 - 新版本（包括只改图标或申请改名）不会被自动写入 `plugins.json`；同步工具只更新 Star 并输出待审查 issue（名称变更会单独标注）。版本、哈希、发布时间、名称与图标只在人工审批工作流写入；改名后的名称必须在全市场唯一。
+- 审查报告、待审查 issue 与审批日志统一使用北京时间（UTC+8）展示同步运行时间和 Release 发布时间；`plugins.json` 存储仍为 UTC `Z` 格式。
 - 新插件上架 PR 中的完整条目由 `sync_registry.py --add` 从 `plugin.json` 生成；维护者按人工审查规则审查其初始版本（含 `icon`）。
 
 ## 人工审查

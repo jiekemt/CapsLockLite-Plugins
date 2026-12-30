@@ -17,7 +17,7 @@
    python3 tools/validate_registry.py
    ```
 
-   该命令会从插件 Release 的 `plugin.json` 一次读取并写入 `icon`、`id`、`version`、`author`、`description`、`license`、`min_host_version`、`source_sha256`，再从 GitHub 补上 `stars` 与 Release 的 `published_at`。`name` 必须与 `plugin.json.name` 完全一致；`added_at` 默认取当前 UTC 时间，维护者合并时可按实际合并时间调整。**不要手写或伪造版本、哈希、Star、发布时间、图标等由工具读取的字段。**
+   该命令会从插件 Release 的 `plugin.json` 一次读取并写入 `icon`、`id`、`version`、`author`、`description`、`license`、`min_host_version`、`source_sha256`，再从 GitHub 补上 `stars` 与 Release 的 `published_at`。`name` 必须与 `plugin.json.name` 完全一致；`added_at` 默认取当前时间并以 UTC（`Z`）写入名单，也可用 `--added-at "YYYY-MM-DD HH:MM"` 按北京时间指定，维护者合并时可按实际合并时间调整。**不要手写或伪造版本、哈希、Star、发布时间、图标等由工具读取的字段。**
 7. 提交更新后的 `plugins.json`，按 [PR 模板](.github/PULL_REQUEST_TEMPLATE.md) 说明权限、网络访问、许可证和本地验证结果。
 8. 维护者按规定审查后合并；合并后客户端下一次刷新即可从 `plugins.json` 一次读取插件全部展示数据与图标。初始版本随该 PR 一并审查。
 

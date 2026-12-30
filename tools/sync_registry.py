@@ -16,7 +16,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +28,10 @@ RAW = "https://raw.githubusercontent.com"
 MAX_API_BYTES = 2 * 1024 * 1024
 TIMEOUT = 30
 FULL_NAME_RE = re.compile(r"^([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/(capslocklite-plugin-[a-z0-9]+(?:-[a-z0-9]+)*)$")
+
+# Beijing time is fixed UTC+8 (no daylight saving); using a fixed offset
+# avoids depending on tzdata being installed on Windows or CI images.
+BEIJING_TZ = timezone(timedelta(hours=8))
 
 
 class NotFound(Exception):
@@ -165,6 +169,43 @@ def version_key(value):
     return tuple(int(part) for part in value.split("."))
 
 
+def beijing_now_text():
+    return datetime.now(timezone.utc).astimezone(BEIJING_TZ).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def format_beijing(utc_text):
+    """Format a registry UTC timestamp as Beijing time for review output."""
+    if not isinstance(utc_text, str) or not utc_text:
+        return utc_text or ""
+    try:
+        parsed = datetime.strptime(utc_text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return utc_text
+    return parsed.astimezone(BEIJING_TZ).strftime("%Y-%m-%d %H:%M")
+
+
+def parse_added_at(value):
+    """Accept Beijing time or UTC Z for --added-at and store UTC Z."""
+    if not isinstance(value, str):
+        raise vr.ValidationError("--added-at must be text")
+    text = value.strip()
+    if vr.ADDED_AT_RE.match(text):
+        try:
+            datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ")
+        except ValueError:
+            pass
+        else:
+            return text
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+        try:
+            parsed = datetime.strptime(text, fmt).replace(tzinfo=BEIJING_TZ)
+        except ValueError:
+            continue
+        return parsed.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    raise vr.ValidationError(
+        "--added-at must be Beijing time 'YYYY-MM-DD HH:MM[:SS]' or UTC 'YYYY-MM-DDTHH:MM:SSZ'")
+
+
 def approved_fields_match(entry, manifest, published_at):
     icon_matches = "icon" not in manifest or entry["icon"] == manifest["icon"]
     return (entry["name"] == manifest["name"]
@@ -221,15 +262,21 @@ def save_registry(registry):
     return changed
 
 
-def build_report(pending, warnings):
+def build_report(pending, warnings, generated_at=None):
     lines = []
+    if (pending or warnings) and generated_at:
+        lines.extend([
+            "> 同步运行时间：" + generated_at + "（北京时间，UTC+8）",
+            "> 下列发布时间与审查时间均按北京时间展示；`plugins.json` 中仍按 UTC（`Z`）存储，以兼容客户端。",
+            "",
+        ])
     if pending:
         lines.extend([
             "## 待审查的插件版本更新",
             "",
             "> 自动同步只更新 Star 等非版本信息。下面这些新版本尚未写入 `plugins.json`，客户端仍只分发当前已审核版本。",
             "",
-            "| 插件 | 仓库 | 已审核版本 | 待审查版本 | 名称变更 | 发布时间 | 源码 SHA-256 |",
+            "| 插件 | 仓库 | 已审核版本 | 待审查版本 | 名称变更 | 发布时间（北京时间） | 源码 SHA-256 |",
             "| --- | --- | --- | --- | --- | --- | --- |",
         ])
         for item in pending:
@@ -238,7 +285,7 @@ def build_report(pending, warnings):
                 name_change = item["name"] + " → " + item["candidate_name"]
             lines.append("| %s | `%s` | %s | %s | %s | %s | `%s` |" % (
                 item["name"], item["repo"], item["approved"], item["candidate"],
-                name_change, item["published_at"], item["source_sha256"]))
+                name_change, format_beijing(item["published_at"]), item["source_sha256"]))
         lines.extend([
             "",
             "### 审查与发布",
@@ -257,6 +304,7 @@ def build_report(pending, warnings):
 
 
 def run_sync(token, report_path):
+    generated_at = beijing_now_text()
     registry = read_registry()
     entries = registry["plugins"]
     pending = []
@@ -318,18 +366,20 @@ def run_sync(token, report_path):
             "source_sha256": manifest["source_sha256"],
         })
         if manifest["name"] != entry["name"]:
-            log("pending review %s: %s -> %s (rename %s -> %s)" % (
-                label, approved_version, latest_version, entry["name"], manifest["name"]))
+            log("pending review %s: %s -> %s (rename %s -> %s, 发布 %s 北京时间)" % (
+                label, approved_version, latest_version, entry["name"], manifest["name"],
+                format_beijing(latest_published)))
         else:
-            log("pending review %s: %s -> %s" % (label, approved_version, latest_version))
-    report = build_report(pending, warnings)
+            log("pending review %s: %s -> %s (发布 %s 北京时间)" % (
+                label, approved_version, latest_version, format_beijing(latest_published)))
+    report = build_report(pending, warnings, generated_at)
     if report_path:
         Path(report_path).write_text(report, encoding="utf-8")
     elif report:
         log("\n" + report)
     changed = save_registry(registry)
-    log("sync summary: stars updated=%d, pending review=%d, warnings=%d, registry changed=%s" % (
-        star_changes, len(pending), len(warnings), str(changed).lower()))
+    log("sync summary (%s 北京时间): stars updated=%d, pending review=%d, warnings=%d, registry changed=%s" % (
+        generated_at, star_changes, len(pending), len(warnings), str(changed).lower()))
     for warning in warnings:
         log("WARN: " + warning)
     return 0
@@ -344,8 +394,7 @@ def run_add(full_name, name, version, added_at, token):
         raise vr.ValidationError("--version must be MAJOR.MINOR.PATCH")
     if added_at is None:
         added_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    if not isinstance(added_at, str) or not vr.ADDED_AT_RE.match(added_at):
-        raise vr.ValidationError("--added-at must be UTC time formatted YYYY-MM-DDTHH:MM:SSZ")
+    added_at = parse_added_at(added_at)
     registry = read_registry()
     owner, repo_name = FULL_NAME_RE.match(full_name).groups()
     explicit_repo = "https://github.com/" + owner + "/" + repo_name
@@ -426,7 +475,9 @@ def run_approve(full_name, version, token):
         apply_manifest(entry, manifest, published_at)
         if old_name != manifest["name"]:
             log("renamed: %s -> %s" % (old_name, manifest["name"]))
-        log("approved: %s %s -> %s (source %s)" % (full_name, current_version, version, manifest["source_sha256"][:12]))
+        log("approved: %s %s -> %s (source %s, 发布 %s 北京时间)" % (
+            full_name, current_version, version, manifest["source_sha256"][:12],
+            format_beijing(published_at)))
     entry["stars"] = stars
     changed = save_registry(registry)
     log("registry changed=" + str(changed).lower())
@@ -439,7 +490,7 @@ def main():
     parser.add_argument("--approve", metavar="OWNER/REPO", help="approve one listed repository version")
     parser.add_argument("--add", metavar="OWNER/REPO", help="add a new listed repository from its reviewed plugin.json")
     parser.add_argument("--name", help="display name for --add; must match plugin.json")
-    parser.add_argument("--added-at", help="UTC listing time for --add (defaults to now)")
+    parser.add_argument("--added-at", help="listing time for --add: Beijing 'YYYY-MM-DD HH:MM[:SS]' or UTC 'YYYY-MM-DDTHH:MM:SSZ' (defaults to now; stored as UTC Z)")
     parser.add_argument("--version", help="version to approve/add (defaults to latest formal Release)")
     parser.add_argument("--report", help="write pending-review Markdown report to this path")
     parser.add_argument("--token", default=token_from_env(), help="GitHub token (defaults to GITHUB_TOKEN/GH_TOKEN)")

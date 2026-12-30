@@ -2,8 +2,8 @@ name: sync-registry
 
 on:
   schedule:
-    # Daily at 03:17 UTC (11:17 Asia/Shanghai).
-    - cron: '17 3 * * *'
+    # Daily at 00:00 UTC (08:00 Beijing time, UTC+8).
+    - cron: '0 0 * * *'
   workflow_dispatch:
 
 permissions:
@@ -17,6 +17,9 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    env:
+      # Review-facing timestamps in logs and reports use Beijing time (UTC+8).
+      TZ: Asia/Shanghai
     steps:
       - uses: actions/checkout@v4
 

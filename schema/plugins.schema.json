@@ -47,7 +47,7 @@
           "added_at": {
             "type": "string",
             "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
-            "description": "UTC time when the plugin was first listed in the marketplace."
+            "description": "UTC time (Z suffix) when the plugin was first listed in the marketplace. Review reports display Beijing time (UTC+8)."
           },
           "icon": {
             "$ref": "#/$defs/icon"
@@ -98,7 +98,7 @@
           "published_at": {
             "type": "string",
             "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
-            "description": "UTC publish time of the approved GitHub Release."
+            "description": "UTC publish time (Z suffix) of the approved GitHub Release. Review reports display Beijing time (UTC+8)."
           }
         }
       }

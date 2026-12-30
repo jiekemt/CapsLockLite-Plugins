@@ -53,15 +53,18 @@
 - **Star 等元数据自动更新**：爬取结果直接提交到 `plugins.json`。
 - **新版本必须重新审查**：爬取发现比名单更新的版本时，**不会修改该插件的版本、源码哈希或发布时间**；只创建/更新带 `plugin-review` 标签的 issue 列出待审查版本、哈希和发布时间，客户端仍分发原已审核版本。
 - **审批后分发**：维护者人工审查通过后，手动运行 `.github/workflows/approve-plugin.yml` 的 `approve-plugin` 工作流，填入 `repository`（`owner/capslocklite-plugin-<slug>`）与 `version`。工作流重新校验该版本 Release、清单与源码哈希后才写入 `plugins.json`。
-- **新插件上架**：在 PR 中提供 `icons/<slug>.json` 后运行 `python3 tools/sync_registry.py --add owner/repo --name "显示名"` 生成完整条目；初始版本随 PR 一起审查。详见 [docs/SUBMISSION.md](docs/SUBMISSION.md)。
+- **新插件上架**：在插件的 `plugin.json` 中内嵌矢量 `icon` 并发布正式 Release，然后运行 `python3 tools/sync_registry.py --add owner/repo --name "显示名"` 生成完整条目；初始版本随 PR 一起审查。详见 [docs/SUBMISSION.md](docs/SUBMISSION.md)。
 
 客户端每次刷新市场只请求一次 `plugins.json`（带 ETag/缓存）。安装或更新时只下载名单中**已审核版本** tag 下的 `plugin.cs`，并校验内嵌的 `source_sha256`。插件作者后续发布新 Release 不会自动进入客户端，直到重新审查通过。
 
+官方同步对每个已收录插件只发起 **2 个 GitHub API 请求**（仓库元数据取 Star、`releases/latest` 取 tag 与 `published_at`），其余版本号、名称、作者、简介、许可证、最低宿主版本、`source_sha256` 与 `icon` 均来自该 Release tag 下的一次 `plugin.json` 原始文件读取；`plugin.cs` 仅用于校验哈希，不占 GitHub API 配额。客户端完全不访问这些接口。
+
 ## 图标数据
 
-- 图标源文件位于 [`icons/<slug>.json`](icons/)，修改后运行 `python3 tools/sync_icons.py` 同步进 `plugins.json`。
-- 图标只允许 `viewBox`、`stroke` 与 `line` / `polygon` / `circle` / `rect` / `arc` 图元，不允许任何颜色字段；客户端按当前主题的单一强调色绘制。
-- 修改图标不需要提升插件版本；但修改 `plugin.cs` / `plugin.json` 必须提升版本、打新 tag 并走版本重新审查流程。
+- 市场图标写在**插件发行版**的 `plugin.json` 的 `icon` 字段中，与版本、简介、作者、`source_sha256` 等信息一起随 Release 发布。官方同步读取一次 `plugin.json` 即可获得全部清单数据，审批通过后原样写入 `plugins.json` 的 `icon` 字段，客户端按当前主题的单一强调色绘制。
+- `plugin.json.icon` 只允许 `viewBox`、`stroke` 与 `line` / `polygon` / `circle` / `rect` / `arc` 图元，不允许任何颜色字段。
+- **修改图标必须提升 `plugin.json.version`、重新计算 `source_sha256`、打新 tag 并发布新 Release**，然后与代码更新一样经过官方同步发现和人工重新审查，审批通过后才会分发。不再需要向市场仓库提交单独的图标文件。
+- 市场仓库不再接受或保存 `icons/<slug>.json` 图标源文件。
 - 插件仓库里的 `icon.png` 与 `plugin.json.icon_sha256` 仅用于兼容 1.33.4 及更早客户端，新版客户端完全忽略。
 
 ## 本地工具
@@ -69,9 +72,7 @@
 ```bash
 python3 tools/sync_registry.py --sync --report pending-updates.md   # 同步元数据，版本仅报告
 python3 tools/sync_registry.py --add owner/repo --name "显示名"       # 新插件上架条目
-python3 tools/sync_registry.py --approve owner/repo --version 1.2.0   # 审查通过后写入版本
-python3 tools/sync_icons.py                                         # 同步矢量图标
-python3 tools/sync_icons.py --check
+python3 tools/sync_registry.py --approve owner/repo --version 1.2.0   # 审查通过后写入版本与图标
 python3 tools/validate_registry.py                                  # 离线校验，不需要 GitHub API
 ```
 

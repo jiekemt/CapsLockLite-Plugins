@@ -73,7 +73,7 @@ def validate_manifest(manifest, label, expected_name=None, expected_version=None
         "schema_version", "id", "name", "version", "author",
         "description", "license", "min_host_version", "source_sha256",
     }
-    allowed = required | {"icon_sha256"}
+    allowed = required | {"icon", "icon_sha256"}
     keys = set(manifest.keys())
     missing = sorted(required - keys)
     extra = sorted(keys - allowed)
@@ -105,6 +105,8 @@ def validate_manifest(manifest, label, expected_name=None, expected_version=None
         raise ValidationError(label + ": name does not match plugins.json")
     if not isinstance(manifest["source_sha256"], str) or not SHA_RE.match(manifest["source_sha256"]):
         raise ValidationError(label + ": source_sha256 must be 64 lowercase hex characters")
+    if "icon" in manifest:
+        validate_icon(manifest["icon"], label)
     if "icon_sha256" in manifest:
         value = manifest["icon_sha256"]
         if not isinstance(value, str) or not SHA_RE.match(value):
@@ -309,23 +311,6 @@ def validate_template():
         raise ValidationError(label + ": template icon_sha256 set without icon.png")
     return manifest["id"]
 
-def validate_icon_files(registry):
-    icons_dir = ROOT / "icons"
-    checked = 0
-    for index, item in enumerate(registry["plugins"]):
-        repo_name = item["repo"].rsplit("/", 1)[-1]
-        slug = repo_name[len("capslocklite-plugin-"):]
-        icon_path = icons_dir / (slug + ".json")
-        label = "icons/%s.json" % slug
-        if not icon_path.is_file():
-            raise ValidationError(label + ": missing icon source for plugins[%d]" % index)
-        source_icon = load_json_text(icon_path.read_text(encoding="utf-8-sig"), label)
-        validate_icon(source_icon, label)
-        if source_icon != item["icon"]:
-            raise ValidationError(label + ": embedded icon differs; run python3 tools/sync_icons.py")
-        checked += 1
-    print("Icons: OK (%d source files match plugins.json)" % checked)
-
 def dump_registry(registry):
     """Pretty JSON with one compact line per icon shape, keeping diffs readable."""
     lines = ["{", '  "schema_version": 2,', '  "plugins": [']
@@ -356,7 +341,6 @@ def main():
     try:
         registry = load_json_text(REGISTRY.read_text(encoding="utf-8-sig"), "plugins.json")
         entries = validate_registry(registry)
-        validate_icon_files(registry)
     except Exception as exc:
         print("ERROR: " + str(exc))
         return 1

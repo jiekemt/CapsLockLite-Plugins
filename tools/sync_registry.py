@@ -165,6 +165,7 @@ def version_key(value):
 
 
 def approved_fields_match(entry, manifest, published_at):
+    icon_matches = "icon" not in manifest or entry["icon"] == manifest["icon"]
     return (entry["id"] == manifest["id"]
             and entry["version"] == manifest["version"]
             and entry["author"] == manifest["author"]
@@ -172,7 +173,8 @@ def approved_fields_match(entry, manifest, published_at):
             and entry["license"] == manifest["license"]
             and entry["min_host_version"] == manifest["min_host_version"]
             and entry["source_sha256"] == manifest["source_sha256"]
-            and entry["published_at"] == published_at)
+            and entry["published_at"] == published_at
+            and icon_matches)
 
 
 def apply_manifest(entry, manifest, published_at):
@@ -184,6 +186,8 @@ def apply_manifest(entry, manifest, published_at):
     entry["min_host_version"] = manifest["min_host_version"]
     entry["source_sha256"] = manifest["source_sha256"]
     entry["published_at"] = published_at
+    if "icon" in manifest:
+        entry["icon"] = manifest["icon"]
 
 
 def read_registry():
@@ -195,7 +199,6 @@ def read_registry():
 
 def save_registry(registry):
     vr.validate_registry(registry)
-    vr.validate_icon_files(registry)
     text = vr.dump_registry(registry)
     old = vr.REGISTRY.read_text(encoding="utf-8-sig") if vr.REGISTRY.is_file() else ""
     changed = text != old
@@ -280,6 +283,9 @@ def run_sync(token, report_path):
             if not approved_fields_match(entry, manifest, latest_published):
                 warnings.append(label + ": 已审核版本 " + approved_version + " 的 tag 内容与名单记录不一致，保留原审核记录")
             continue
+        if "icon" not in manifest:
+            warnings.append(label + ": 新版本 " + latest_version + " 的 plugin.json 缺少 icon，无法登记审批；请作者补充后再发布")
+            continue
         pending.append({
             "name": entry["name"],
             "repo": owner + "/" + repo_name,
@@ -321,15 +327,11 @@ def run_add(full_name, name, version, added_at, token):
             raise vr.ValidationError(full_name + " is already listed; use --approve for a new version")
         if item["name"].casefold() == name.casefold():
             raise vr.ValidationError("plugin name is already listed: " + name)
-    slug = repo_name[len("capslocklite-plugin-"):]
-    icon_path = ROOT / "icons" / (slug + ".json")
-    if not icon_path.is_file():
-        raise vr.ValidationError("icons/%s.json is required before adding the plugin" % slug)
-    icon = vr.load_json_text(icon_path.read_text(encoding="utf-8-sig"), "icons/%s.json" % slug)
-    vr.validate_icon(icon, "icons/%s.json" % slug)
     stars = fetch_repo_meta(owner, repo_name, token)
     tag, release_version, published_at = fetch_release(owner, repo_name, token, version)
     manifest = fetch_release_contents(owner, repo_name, tag, release_version, name, None)
+    if "icon" not in manifest:
+        raise vr.ValidationError("plugin.json must contain an icon before adding the plugin")
     for item in registry["plugins"]:
         if item["id"].casefold() == manifest["id"].casefold():
             raise vr.ValidationError("plugin id is already listed: " + manifest["id"])
@@ -337,7 +339,7 @@ def run_add(full_name, name, version, added_at, token):
         "name": name,
         "repo": explicit_repo,
         "added_at": added_at,
-        "icon": icon,
+        "icon": manifest["icon"],
         "stars": stars,
         "id": manifest["id"],
         "version": manifest["version"],
@@ -386,6 +388,8 @@ def run_approve(full_name, version, token):
             raise vr.ValidationError("version %s is already approved with different content; publish a new version" % version)
         log("already approved: %s %s" % (full_name, version))
     else:
+        if "icon" not in manifest:
+            raise vr.ValidationError("version %s plugin.json must contain an icon before approval" % version)
         apply_manifest(entry, manifest, published_at)
         log("approved: %s %s -> %s (source %s)" % (full_name, current_version, version, manifest["source_sha256"][:12]))
     entry["stars"] = stars
@@ -398,7 +402,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sync", action="store_true", help="crawl listed repositories; stars update, new versions are report-only")
     parser.add_argument("--approve", metavar="OWNER/REPO", help="approve one listed repository version")
-    parser.add_argument("--add", metavar="OWNER/REPO", help="add a new listed repository after its icon was reviewed")
+    parser.add_argument("--add", metavar="OWNER/REPO", help="add a new listed repository from its reviewed plugin.json")
     parser.add_argument("--name", help="display name for --add; must match plugin.json")
     parser.add_argument("--added-at", help="UTC listing time for --add (defaults to now)")
     parser.add_argument("--version", help="version to approve/add (defaults to latest formal Release)")

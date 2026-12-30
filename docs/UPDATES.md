@@ -2,23 +2,23 @@
 
 ## 插件作者
 
-1. 每次修改 `plugin.cs`、`plugin.json` 或旧版兼容 `icon.png`，都必须提升 `plugin.json.version`（严格 `MAJOR.MINOR.PATCH`）。
+1. 每次修改 `plugin.cs`、`plugin.json`（包括 `description`、`icon` 等任何清单字段）或旧版兼容 `icon.png`，都必须提升 `plugin.json.version`（严格 `MAJOR.MINOR.PATCH`）。
 2. 重新计算并更新 `plugin.json.source_sha256`；如同时更新旧版 `icon.png`，同步更新 `icon_sha256`。
 3. 提交修改后创建新的 tag `vX.Y.Z` 并发布正式 GitHub Release。
 4. 不移动、不删除、不复用已经发布过的 tag；不发布 draft/prerelease 作为最新版本。
-5. **发布新 Release 不等于已向用户分发。** 市场仓库的官方同步发现新版本后只会列出待审查项；维护者重新审查源码、权限与行为并执行审批后，新版本才会写入 `plugins.json`。
-6. 插件作者不需要为版本更新提交市场仓库 PR，也不要手改 `plugins.json` 的版本、源码哈希或发布时间。新版本未通过审查时，客户端继续显示并分发原已审核版本。
-7. 新版矢量图标位于市场仓库 `icons/<slug>.json` 并内嵌到 `plugins.json`。修改图标只需向市场仓库提交 PR 并运行 `python3 tools/sync_icons.py`，不需要提升插件版本，也不需要重新发布插件；旧版 `icon.png` 的改动仍按第 1–4 条处理。
+5. **发布新 Release 不等于已向用户分发。** 市场仓库的官方同步发现新版本后只会列出待审查项；维护者重新审查源码、权限、行为与图标并执行审批后，新版本才会写入 `plugins.json`。
+6. 插件作者不需要为版本更新提交市场仓库 PR，也不要手改 `plugins.json` 的版本、源码哈希、发布时间或图标。新版本未通过审查时，客户端继续显示并分发原已审核版本。
+7. **图标写在插件发行版的 `plugin.json.icon` 字段中。** 修改图标必须提升版本并发布新 Release，与代码更新走同样的重新审查流程；不再需要向市场仓库提交 `icons/<slug>.json`，也不需要运行 `sync_icons.py`。旧版 `icon.png` 的改动仍按第 1–4 条处理。
 8. 建议在插件仓库保留 `CHANGELOG.md` 并在 GitHub Release 中写明变化、兼容性和权限变化。
 
 ## 官方自动同步
 
 `.github/workflows/sync-registry.yml` 每天 UTC 03:17（北京时间 11:17）或手动触发时运行：
 
-1. `tools/sync_registry.py --sync` 按 `plugins.json` 名单读取每个仓库的 GitHub 元数据和最新正式 Release。
+1. `tools/sync_registry.py --sync` 按 `plugins.json` 名单读取每个仓库的 GitHub 元数据（Star）与最新正式 Release（tag 与 `published_at`）——这是每个插件仅有的两个 GitHub API 请求。
 2. 自动更新 `stars`；同名版本内容与已审核记录不一致时只报告警告，不改写已审核字段。
-3. 若 GitHub 上存在比名单更新的正式版本，拉取该 tag 的 `plugin.json` 与 `plugin.cs`，校验清单、版本与 `source_sha256`，但**不会更新版本/哈希/发布时间**；只将仓库、已审核版本、待审查版本、发布时间与源码哈希写入 `plugin-review` issue。
-4. `.github/workflows/approve-plugin.yml` 只能由有写权限的维护者手动触发：填写 `repository` 与 `version` 后，工具重新校验指定 tag 的 Release、清单与源码哈希，并只更新该插件条目。未通过人工审查不应触发。
+3. 若 GitHub 上存在比名单更新的正式版本，读取该 tag 的 `plugin.json` 一次得到版本、名称、作者、简介、许可证、最低宿主版本、`source_sha256` 与 `icon`；再读取 `plugin.cs` 校验哈希（原始文件读取，不占 GitHub API 配额）。**不会更新版本/哈希/发布时间/图标**；只将仓库、已审核版本、待审查版本、发布时间与源码哈希写入 `plugin-review` issue。新版本 `plugin.json` 缺少 `icon` 时不会登记审批并会在同步提示中报告。
+4. `.github/workflows/approve-plugin.yml` 只能由有写权限的维护者手动触发：填写 `repository` 与 `version` 后，工具重新校验指定 tag 的 Release、`plugin.json`、`plugin.cs` 与哈希，并把该版本的清单字段和 `icon` 一并写入 `plugins.json` 的该插件条目。未通过人工审查不应触发。
 
 ## 客户端如何判断更新
 

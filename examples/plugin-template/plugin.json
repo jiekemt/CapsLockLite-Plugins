@@ -7,5 +7,57 @@
   "description": "A minimal CapsLock Lite plugin template.",
   "license": "MIT",
   "min_host_version": "1.32.1",
-  "source_sha256": "0d259e7ce5e84855c8497e64768feb59f9148478c18a460683047d9d279bfe78"
+  "source_sha256": "0d259e7ce5e84855c8497e64768feb59f9148478c18a460683047d9d279bfe78",
+  "icon": {
+    "viewBox": 64,
+    "stroke": 4.2,
+    "shapes": [
+      {
+        "type": "rect",
+        "x": 12,
+        "y": 10,
+        "w": 40,
+        "h": 44,
+        "r": 9,
+        "paint": "tint"
+      },
+      {
+        "type": "rect",
+        "x": 12,
+        "y": 10,
+        "w": 40,
+        "h": 44,
+        "r": 9,
+        "paint": "stroke"
+      },
+      {
+        "type": "line",
+        "points": [
+          [
+            24,
+            26
+          ],
+          [
+            40,
+            26
+          ]
+        ],
+        "paint": "stroke"
+      },
+      {
+        "type": "line",
+        "points": [
+          [
+            24,
+            36
+          ],
+          [
+            36,
+            36
+          ]
+        ],
+        "paint": "stroke"
+      }
+    ]
+  }
 }

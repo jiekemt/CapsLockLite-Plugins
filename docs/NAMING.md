@@ -28,7 +28,7 @@
 - `plugin.json.version` 使用严格的 `MAJOR.MINOR.PATCH` 三段数字，不写 `v` 前缀，不使用 prerelease 或 build 后缀。
 - GitHub Release tag 必须是 `vMAJOR.MINOR.PATCH`，并等于 `v` + `plugin.json.version`，例如版本 `1.4.0` 对应 tag `v1.4.0`。
 - 任何对 `plugin.cs`、`plugin.json` 或旧版兼容 `icon.png` 的已发布修改都必须使用更高版本和新 tag，不能移动旧 tag。
-- 新版矢量图标位于市场仓库，不属于插件 Release；修改图标不需要提升插件版本，但仍须通过市场仓库 PR 更新并同步 `plugins.json`。
+- 市场矢量图标写在插件发行版 `plugin.json` 的 `icon` 字段中，随 `plugin.json` 属于插件 Release；修改图标必须提升版本并发布新 tag/Release，再经重新审查批准后分发。
 - 新版本发布后必须等待官方同步发现并由维护者重新审查；`plugins.json.version` 只在审批通过后更新，客户端按该版本字段分发。
 
 ## 收录时间
@@ -40,6 +40,6 @@
 
 - 固定源码名：`plugin.cs`。
 - 固定清单名：`plugin.json`。
+- 新版市场矢量图标：写在 `plugin.json` 的 `icon` 字段中（不再使用市场仓库的 `icons/<slug>.json`）。
 - 旧版兼容图标名（插件仓库，可选）：`icon.png`。
-- 市场矢量图标源文件：`icons/<slug>.json`（位于 `CapsLockLite-Plugins`，由 `tools/sync_icons.py` 内嵌到 `plugins.json`）。
 - 必需文档：`README.md`、`LICENSE`。

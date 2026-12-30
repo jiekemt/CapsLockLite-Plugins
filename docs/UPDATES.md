@@ -2,18 +2,19 @@
 
 ## 插件作者
 
-1. 每次修改 `plugin.cs`、`plugin.json` 或 `icon.png`，都必须提升 `plugin.json.version`（严格 `MAJOR.MINOR.PATCH`）。
-2. 重新计算并更新 `plugin.json.source_sha256`；图标有改动时同步更新 `icon_sha256`。
+1. 每次修改 `plugin.cs`、`plugin.json` 或旧版兼容 `icon.png`，都必须提升 `plugin.json.version`（严格 `MAJOR.MINOR.PATCH`）。
+2. 重新计算并更新 `plugin.json.source_sha256`；如同时更新旧版 `icon.png`，同步更新 `icon_sha256`。
 3. 提交修改后创建新的 tag `vX.Y.Z` 并发布正式 GitHub Release。
 4. 不移动、不删除、不复用已经发布过的 tag；不发布 draft/prerelease 作为最新版本。
-5. 更新无需修改市场仓库的 `plugins.json`；只有显示名称、仓库地址或收录状态变化才需要向市场提交 PR。
-6. 建议在插件仓库保留 `CHANGELOG.md` 并在 GitHub Release 中写明变化、兼容性和权限变化。
+5. 发布新版本无需修改市场仓库的 `plugins.json`；只有显示名称、仓库地址或收录状态变化才需要向市场提交 PR。
+6. 新版客户端使用的矢量图标位于市场仓库 `icons/<slug>.json` 并内嵌进 `plugins.json`。修改图标只需向市场仓库提交 PR 并运行 `python3 tools/sync_icons.py`，不需要提升插件版本，也不需要重新发布插件；旧版 `icon.png` 的改动仍按第 1–3 条处理。
+7. 建议在插件仓库保留 `CHANGELOG.md` 并在 GitHub Release 中写明变化、兼容性和权限变化。
 
 ## 客户端如何判断更新
 
-- 读取市场名单 `plugins.json`，只取 `name`、`repo` 与 `added_at`。
+- 读取市场名单 `plugins.json`，取得 `name`、`repo`、`added_at` 与 `icon`；图标几何数据随名单一次返回，由客户端按当前主题统一绘制，不再逐个仓库请求 `icon.png`。
 - 从每个仓库的 GitHub API 读取 Star 数与最新正式 Release 的 tag。
-- 按该 tag 读取仓库根目录 `plugin.json`，校验版本/ID/hash；再下载 `plugin.cs` 并校验 `source_sha256`，按需下载并校验 `icon.png`。
+- 按该 tag 读取仓库根目录 `plugin.json`，校验版本/ID/hash；再下载 `plugin.cs` 并校验 `source_sha256`。
 - 对已通过市场安装的插件，将最新版本与本地安装记录中的版本和源码哈希比较：版本更高、或同一版本但源码哈希变化时显示更新。
 - 每次正常更新默认弹出确认框，显示仓库、tag、SHA-256 与兼容性信息；用户确认后才信任新哈希并替换源码。
 - 用户在设置中开启自动更新后，客户端只为已安装且受信任的市场插件自动安装更新；不自动安装新插件，不修改手动导入的插件。更新后仍会保留插件数据文件。

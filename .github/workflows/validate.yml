@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'plugins.json'
+      - 'icons/**'
       - 'schema/**'
       - 'examples/**'
       - 'docs/**'
@@ -13,6 +14,7 @@ on:
   pull_request:
     paths:
       - 'plugins.json'
+      - 'icons/**'
       - 'schema/**'
       - 'examples/**'
       - 'docs/**'
@@ -28,6 +30,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Ensure plugins.json embeds icons/ sources
+        run: python3 tools/sync_icons.py --check
       - name: Validate registry, manifests and icons
         run: python3 tools/validate_registry.py
         env:

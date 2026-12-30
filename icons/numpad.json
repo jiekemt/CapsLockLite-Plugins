@@ -1,0 +1,102 @@
+{
+  "viewBox": 64,
+  "stroke": 4.2,
+  "shapes": [
+    {
+      "type": "rect",
+      "x": 14,
+      "y": 8,
+      "w": 36,
+      "h": 48,
+      "r": 9,
+      "paint": "tint"
+    },
+    {
+      "type": "rect",
+      "x": 14,
+      "y": 8,
+      "w": 36,
+      "h": 48,
+      "r": 9,
+      "paint": "stroke"
+    },
+    {
+      "type": "circle",
+      "cx": 24,
+      "cy": 20,
+      "r": 2.4,
+      "paint": "solid"
+    },
+    {
+      "type": "circle",
+      "cx": 32,
+      "cy": 20,
+      "r": 2.4,
+      "paint": "solid"
+    },
+    {
+      "type": "circle",
+      "cx": 40,
+      "cy": 20,
+      "r": 2.4,
+      "paint": "solid"
+    },
+    {
+      "type": "circle",
+      "cx": 24,
+      "cy": 31,
+      "r": 2.4,
+      "paint": "solid"
+    },
+    {
+      "type": "circle",
+      "cx": 32,
+      "cy": 31,
+      "r": 2.4,
+      "paint": "solid"
+    },
+    {
+      "type": "circle",
+      "cx": 40,
+      "cy": 31,
+      "r": 2.4,
+      "paint": "solid"
+    },
+    {
+      "type": "circle",
+      "cx": 24,
+      "cy": 42,
+      "r": 2.4,
+      "paint": "solid"
+    },
+    {
+      "type": "circle",
+      "cx": 32,
+      "cy": 42,
+      "r": 2.4,
+      "paint": "solid"
+    },
+    {
+      "type": "circle",
+      "cx": 40,
+      "cy": 42,
+      "r": 2.4,
+      "paint": "solid"
+    },
+    {
+      "type": "line",
+      "points": [
+        [
+          27,
+          51
+        ],
+        [
+          37,
+          51
+        ]
+      ],
+      "paint": "stroke",
+      "width": 4.2
+    }
+  ]
+}

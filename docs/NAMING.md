@@ -14,7 +14,7 @@
 
 - `plugins.json.name` 与 `plugin.json.name` 必须完全一致，1–60 字符，不能包含换行、制表符。
 - 名称在整个名单中不能重复（不区分大小写）。
-- 未提供图标时，客户端取名称的第一个 Unicode 文本元素作为图标字符；因此名称开头不能是空白。
+- 市场矢量图标缺失或无效时，客户端取名称的第一个 Unicode 文本元素作为回退图标字符；因此名称开头不能是空白。
 
 ## 插件 Id
 
@@ -26,7 +26,8 @@
 
 - `plugin.json.version` 使用严格的 `MAJOR.MINOR.PATCH` 三段数字，不写 `v` 前缀，不使用 prerelease 或 build 后缀。
 - GitHub Release tag 必须是 `vMAJOR.MINOR.PATCH`，并等于 `v` + `plugin.json.version`，例如版本 `1.4.0` 对应 tag `v1.4.0`。
-- 任何对 `plugin.cs`、`plugin.json` 或 `icon.png` 的已发布修改都必须使用更高版本和新 tag，不能移动旧 tag。
+- 任何对 `plugin.cs`、`plugin.json` 或旧版兼容 `icon.png` 的已发布修改都必须使用更高版本和新 tag，不能移动旧 tag。
+- 新版矢量图标位于市场仓库，不属于插件 Release；修改图标不需要提升插件版本，但仍须通过市场仓库 PR 更新并同步 `plugins.json`。
 
 ## 收录时间
 
@@ -37,5 +38,6 @@
 
 - 固定源码名：`plugin.cs`。
 - 固定清单名：`plugin.json`。
-- 可选图标名：`icon.png`。
+- 旧版兼容图标名（插件仓库，可选）：`icon.png`。
+- 市场矢量图标源文件：`icons/<slug>.json`（位于 `CapsLockLite-Plugins`，由 `tools/sync_icons.py` 内嵌到 `plugins.json`）。
 - 必需文档：`README.md`、`LICENSE`。

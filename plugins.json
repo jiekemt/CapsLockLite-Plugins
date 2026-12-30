@@ -4,32 +4,107 @@
     {
       "name": "自动排版",
       "repo": "https://github.com/jiekemt/capslocklite-plugin-autosubtitle",
-      "added_at": "2026-12-29T15:03:31Z"
+      "added_at": "2026-12-29T15:03:31Z",
+      "icon": {
+        "viewBox": 64,
+        "stroke": 4.2,
+        "shapes": [
+          {"type":"polygon","points":[[16,9],[38,9],[50,21],[50,55],[16,55]],"paint":"tint"},
+          {"type":"polygon","points":[[16,9],[38,9],[50,21],[50,55],[16,55]],"paint":"stroke"},
+          {"type":"line","points":[[38,9],[38,21],[50,21]],"paint":"stroke","width":3.6},
+          {"type":"line","points":[[24,32],[44,32]],"paint":"stroke","width":4.2},
+          {"type":"line","points":[[24,41],[39,41]],"paint":"stroke","width":4.2},
+          {"type":"line","points":[[24,50],[34,50]],"paint":"stroke","width":4.2}
+        ]
+      }
     },
     {
       "name": "全局批注",
       "repo": "https://github.com/jiekemt/capslocklite-plugin-annotation",
-      "added_at": "2026-12-29T15:03:31Z"
+      "added_at": "2026-12-29T15:03:31Z",
+      "icon": {
+        "viewBox": 64,
+        "stroke": 4.2,
+        "shapes": [
+          {"type":"line","points":[[10,58],[18,60],[26,57],[34,60],[42,57],[50,60]],"paint":"stroke","width":3.2},
+          {"type":"polygon","points":[[24,32],[36,44],[13,54]],"paint":"tint"},
+          {"type":"line","points":[[30,38],[48,20]],"paint":"stroke","width":8.5},
+          {"type":"polygon","points":[[24,32],[36,44],[13,54]],"paint":"stroke","width":3.8}
+        ]
+      }
     },
     {
       "name": "屏幕放大镜",
       "repo": "https://github.com/jiekemt/capslocklite-plugin-magnifier",
-      "added_at": "2026-12-29T15:03:31Z"
+      "added_at": "2026-12-29T15:03:31Z",
+      "icon": {
+        "viewBox": 64,
+        "stroke": 4.6,
+        "shapes": [
+          {"type":"circle","cx":27,"cy":27,"r":16,"paint":"tint"},
+          {"type":"circle","cx":27,"cy":27,"r":16,"paint":"stroke"},
+          {"type":"line","points":[[27,19],[27,35]],"paint":"stroke","width":4.2},
+          {"type":"line","points":[[19,27],[35,27]],"paint":"stroke","width":4.2},
+          {"type":"line","points":[[38,38],[52,52]],"paint":"stroke","width":7}
+        ]
+      }
     },
     {
       "name": "屏幕数字小键盘",
       "repo": "https://github.com/jiekemt/capslocklite-plugin-numpad",
-      "added_at": "2026-12-29T15:03:31Z"
+      "added_at": "2026-12-29T15:03:31Z",
+      "icon": {
+        "viewBox": 64,
+        "stroke": 4.2,
+        "shapes": [
+          {"type":"rect","x":14,"y":8,"w":36,"h":48,"r":9,"paint":"tint"},
+          {"type":"rect","x":14,"y":8,"w":36,"h":48,"r":9,"paint":"stroke"},
+          {"type":"circle","cx":24,"cy":20,"r":2.4,"paint":"solid"},
+          {"type":"circle","cx":32,"cy":20,"r":2.4,"paint":"solid"},
+          {"type":"circle","cx":40,"cy":20,"r":2.4,"paint":"solid"},
+          {"type":"circle","cx":24,"cy":31,"r":2.4,"paint":"solid"},
+          {"type":"circle","cx":32,"cy":31,"r":2.4,"paint":"solid"},
+          {"type":"circle","cx":40,"cy":31,"r":2.4,"paint":"solid"},
+          {"type":"circle","cx":24,"cy":42,"r":2.4,"paint":"solid"},
+          {"type":"circle","cx":32,"cy":42,"r":2.4,"paint":"solid"},
+          {"type":"circle","cx":40,"cy":42,"r":2.4,"paint":"solid"},
+          {"type":"line","points":[[27,51],[37,51]],"paint":"stroke","width":4.2}
+        ]
+      }
     },
     {
       "name": "输入法工具",
       "repo": "https://github.com/jiekemt/capslocklite-plugin-ime-tools",
-      "added_at": "2026-12-29T15:03:31Z"
+      "added_at": "2026-12-29T15:03:31Z",
+      "icon": {
+        "viewBox": 64,
+        "stroke": 4.2,
+        "shapes": [
+          {"type":"rect","x":11,"y":12,"w":36,"h":36,"r":9,"paint":"tint"},
+          {"type":"rect","x":11,"y":12,"w":36,"h":36,"r":9,"paint":"stroke"},
+          {"type":"line","points":[[29,19],[29,41]],"paint":"stroke","width":4.2},
+          {"type":"rect","x":20,"y":25,"w":18,"h":11,"r":2.5,"paint":"stroke","width":3.8},
+          {"type":"line","points":[[35,53],[51,53]],"paint":"stroke","width":4.2},
+          {"type":"line","points":[[46,48],[51,53],[46,58]],"paint":"stroke","width":4.2}
+        ]
+      }
     },
     {
       "name": "切换扬声器",
       "repo": "https://github.com/jiekemt/capslocklite-plugin-speaker-switcher",
-      "added_at": "2026-12-29T15:03:31Z"
+      "added_at": "2026-12-29T15:03:31Z",
+      "icon": {
+        "viewBox": 64,
+        "stroke": 4.2,
+        "shapes": [
+          {"type":"polygon","points":[[10,25],[18,25],[30,14],[30,50],[18,39],[10,39]],"paint":"tint"},
+          {"type":"polygon","points":[[10,25],[18,25],[30,14],[30,50],[18,39],[10,39]],"paint":"stroke"},
+          {"type":"line","points":[[38,23],[54,23]],"paint":"stroke","width":4.2},
+          {"type":"line","points":[[48,17],[54,23],[48,29]],"paint":"stroke","width":4.2},
+          {"type":"line","points":[[54,43],[38,43]],"paint":"stroke","width":4.2},
+          {"type":"line","points":[[44,37],[38,43],[44,49]],"paint":"stroke","width":4.2}
+        ]
+      }
     }
   ]
 }

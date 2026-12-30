@@ -21,7 +21,8 @@
         "required": [
           "name",
           "repo",
-          "added_at"
+          "added_at",
+          "icon"
         ],
         "properties": {
           "name": {
@@ -38,9 +39,263 @@
             "type": "string",
             "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
             "description": "UTC time when the plugin was first listed in the marketplace."
+          },
+          "icon": {
+            "$ref": "#/$defs/icon"
           }
         }
       }
+    }
+  },
+  "$defs": {
+    "icon": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "viewBox",
+        "stroke",
+        "shapes"
+      ],
+      "properties": {
+        "viewBox": {
+          "type": "integer",
+          "minimum": 24,
+          "maximum": 128
+        },
+        "stroke": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "shapes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/shape"
+          }
+        }
+      }
+    },
+    "paint": {
+      "type": "string",
+      "enum": [
+        "stroke",
+        "tint",
+        "solid"
+      ]
+    },
+    "point": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 128
+        },
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 128
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2,
+      "items": false
+    },
+    "width": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 14
+    },
+    "shape": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "points"
+          ],
+          "properties": {
+            "type": {
+              "const": "line"
+            },
+            "points": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 64,
+              "items": {
+                "$ref": "#/$defs/point"
+              }
+            },
+            "paint": {
+              "const": "stroke"
+            },
+            "width": {
+              "$ref": "#/$defs/width"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "points"
+          ],
+          "properties": {
+            "type": {
+              "const": "polygon"
+            },
+            "points": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 64,
+              "items": {
+                "$ref": "#/$defs/point"
+              }
+            },
+            "paint": {
+              "$ref": "#/$defs/paint"
+            },
+            "width": {
+              "$ref": "#/$defs/width"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "cx",
+            "cy",
+            "r"
+          ],
+          "properties": {
+            "type": {
+              "const": "circle"
+            },
+            "cx": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 128
+            },
+            "cy": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 128
+            },
+            "r": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 64
+            },
+            "paint": {
+              "$ref": "#/$defs/paint"
+            },
+            "width": {
+              "$ref": "#/$defs/width"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "x",
+            "y",
+            "w",
+            "h"
+          ],
+          "properties": {
+            "type": {
+              "const": "rect"
+            },
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 128
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 128
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 128
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 128
+            },
+            "r": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 64
+            },
+            "paint": {
+              "$ref": "#/$defs/paint"
+            },
+            "width": {
+              "$ref": "#/$defs/width"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "cx",
+            "cy",
+            "r",
+            "start",
+            "sweep"
+          ],
+          "properties": {
+            "type": {
+              "const": "arc"
+            },
+            "cx": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 128
+            },
+            "cy": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 128
+            },
+            "r": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 64
+            },
+            "start": {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 360
+            },
+            "sweep": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 360
+            },
+            "paint": {
+              "const": "stroke"
+            },
+            "width": {
+              "$ref": "#/$defs/width"
+            }
+          }
+        }
+      ]
     }
   }
 }

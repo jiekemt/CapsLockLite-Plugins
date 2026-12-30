@@ -4,6 +4,7 @@
 import datetime
 import hashlib
 import json
+import math
 import os
 import re
 import struct
@@ -160,6 +161,83 @@ def validate_manifest(manifest, label, expected_name=None, expected_version=None
             raise ValidationError(label + ": icon_sha256 must be 64 lowercase hex characters")
     return manifest
 
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+def _only_keys(obj, allowed, label):
+    extra = sorted(set(obj.keys()) - set(allowed))
+    if extra:
+        raise ValidationError(label + ": unknown fields: " + ", ".join(extra))
+
+def validate_icon(icon, label):
+    """Validate the geometry-only vector icon embedded in a registry entry."""
+    if not isinstance(icon, dict):
+        raise ValidationError(label + ": icon must be an object")
+    _only_keys(icon, ("viewBox", "stroke", "shapes"), label + ".icon")
+    view_box = icon.get("viewBox", 64)
+    if type(view_box) is not int or not (24 <= view_box <= 128):
+        raise ValidationError(label + ": icon.viewBox must be an integer from 24 to 128")
+    stroke = icon.get("stroke", 4.2)
+    if not _number(stroke) or not (1 <= stroke <= 8):
+        raise ValidationError(label + ": icon.stroke must be a number from 1 to 8")
+    shapes = icon.get("shapes")
+    if not isinstance(shapes, list) or not (1 <= len(shapes) <= 64):
+        raise ValidationError(label + ": icon.shapes must contain 1-64 shapes")
+    total_points = 0
+    for index, shape in enumerate(shapes):
+        shape_label = label + ".icon.shapes[%d]" % index
+        if not isinstance(shape, dict):
+            raise ValidationError(shape_label + ": shape must be an object")
+        kind = shape.get("type")
+        if kind not in ("line", "polygon", "circle", "rect", "arc"):
+            raise ValidationError(shape_label + ": unsupported shape type")
+        paint = shape.get("paint", "stroke")
+        if paint not in ("stroke", "tint", "solid"):
+            raise ValidationError(shape_label + ": paint must be stroke, tint or solid")
+        if "width" in shape:
+            width = shape["width"]
+            if not _number(width) or not (1 <= width <= 14):
+                raise ValidationError(shape_label + ": width must be a number from 1 to 14")
+        if kind in ("line", "polygon"):
+            _only_keys(shape, ("type", "points", "paint", "width"), shape_label)
+            if kind == "line" and paint != "stroke":
+                raise ValidationError(shape_label + ": line only supports stroke paint")
+            points = shape.get("points")
+            minimum = 3 if kind == "polygon" else 2
+            if not isinstance(points, list) or not (minimum <= len(points) <= 64):
+                raise ValidationError(shape_label + ": invalid points count")
+            for point in points:
+                if (not isinstance(point, list) or len(point) != 2
+                        or not _number(point[0]) or not _number(point[1])
+                        or not (0 <= point[0] <= view_box) or not (0 <= point[1] <= view_box)):
+                    raise ValidationError(shape_label + ": point must lie inside viewBox")
+            total_points += len(points)
+        elif kind == "circle":
+            _only_keys(shape, ("type", "cx", "cy", "r", "paint", "width"), shape_label)
+            cx, cy, radius = shape.get("cx"), shape.get("cy"), shape.get("r")
+            if not _number(cx) or not _number(cy) or not _number(radius):
+                raise ValidationError(shape_label + ": invalid circle fields")
+            if radius < 0.5 or radius > view_box / 2.0 or cx < radius or cx > view_box - radius or cy < radius or cy > view_box - radius:
+                raise ValidationError(shape_label + ": circle outside viewBox")
+        elif kind == "rect":
+            _only_keys(shape, ("type", "x", "y", "w", "h", "r", "paint", "width"), shape_label)
+            x, y, w, h = shape.get("x"), shape.get("y"), shape.get("w"), shape.get("h")
+            radius = shape.get("r", 0)
+            if not all(_number(v) for v in (x, y, w, h, radius)):
+                raise ValidationError(shape_label + ": invalid rect fields")
+            if w <= 0 or h <= 0 or x < 0 or y < 0 or x + w > view_box or y + h > view_box or radius < 0 or radius > min(w, h) / 2.0:
+                raise ValidationError(shape_label + ": rect outside viewBox or invalid corner radius")
+        elif kind == "arc":
+            _only_keys(shape, ("type", "cx", "cy", "r", "start", "sweep", "paint", "width"), shape_label)
+            cx, cy, radius, start, sweep = shape.get("cx"), shape.get("cy"), shape.get("r"), shape.get("start"), shape.get("sweep")
+            if not all(_number(v) for v in (cx, cy, radius, start, sweep)):
+                raise ValidationError(shape_label + ": invalid arc fields")
+            if paint != "stroke" or radius < 0.5 or radius > view_box / 2.0 or cx < radius or cx > view_box - radius or cy < radius or cy > view_box - radius or start < -360 or start > 360 or sweep < 1 or sweep > 360:
+                raise ValidationError(shape_label + ": arc outside viewBox or unsupported paint")
+    if total_points > 256:
+        raise ValidationError(label + ": icon has too many points (max 256)")
+    return icon
+
 def validate_registry(data):
     if not isinstance(data, dict):
         raise ValidationError("plugins.json: top level must be an object")
@@ -177,11 +255,12 @@ def validate_registry(data):
     entries = []
     for index, item in enumerate(plugins):
         label = "plugins[%d]" % index
-        if not isinstance(item, dict) or set(item.keys()) != {"name", "repo", "added_at"}:
-            raise ValidationError(label + ": each plugin must contain only name, repo and added_at")
+        if not isinstance(item, dict) or set(item.keys()) != {"name", "repo", "added_at", "icon"}:
+            raise ValidationError(label + ": each plugin must contain name, repo, added_at and icon")
         name = item["name"]
         repo = item["repo"]
         added_at = item["added_at"]
+        validate_icon(item["icon"], label)
         if not isinstance(name, str) or not (1 <= len(name) <= 60) or any(ch in name for ch in "\r\n\t") or name != name.strip():
             raise ValidationError(label + ": name must be 1-60 trimmed single-line characters")
         if not isinstance(repo, str):
@@ -282,11 +361,30 @@ def validate_template():
         raise ValidationError(label + ": template icon_sha256 set without icon.png")
     return manifest["id"]
 
+def validate_icon_files(registry):
+    icons_dir = ROOT / "icons"
+    checked = 0
+    for index, item in enumerate(registry["plugins"]):
+        repo_name = item["repo"].rsplit("/", 1)[-1]
+        slug = repo_name[len("capslocklite-plugin-"):]
+        icon_path = icons_dir / (slug + ".json")
+        label = "icons/%s.json" % slug
+        if not icon_path.is_file():
+            raise ValidationError(label + ": missing icon source for plugins[%d]" % index)
+        source_icon = load_json_text(icon_path.read_text(encoding="utf-8-sig"), label)
+        validate_icon(source_icon, label)
+        if source_icon != item["icon"]:
+            raise ValidationError(label + ": embedded icon differs; run python3 tools/sync_icons.py")
+        checked += 1
+    print("Icons: OK (%d source files match plugins.json)" % checked)
+
+
 def main():
     errors = []
     try:
         registry = load_json_text(REGISTRY.read_text(encoding="utf-8-sig"), "plugins.json")
         entries = validate_registry(registry)
+        validate_icon_files(registry)
     except Exception as exc:
         print("ERROR: " + str(exc))
         return 1

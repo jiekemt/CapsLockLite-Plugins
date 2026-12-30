@@ -1,0 +1,65 @@
+{
+  "viewBox": 64,
+  "stroke": 4.6,
+  "shapes": [
+    {
+      "type": "circle",
+      "cx": 27,
+      "cy": 27,
+      "r": 16,
+      "paint": "tint"
+    },
+    {
+      "type": "circle",
+      "cx": 27,
+      "cy": 27,
+      "r": 16,
+      "paint": "stroke"
+    },
+    {
+      "type": "line",
+      "points": [
+        [
+          27,
+          19
+        ],
+        [
+          27,
+          35
+        ]
+      ],
+      "paint": "stroke",
+      "width": 4.2
+    },
+    {
+      "type": "line",
+      "points": [
+        [
+          19,
+          27
+        ],
+        [
+          35,
+          27
+        ]
+      ],
+      "paint": "stroke",
+      "width": 4.2
+    },
+    {
+      "type": "line",
+      "points": [
+        [
+          38,
+          38
+        ],
+        [
+          52,
+          52
+        ]
+      ],
+      "paint": "stroke",
+      "width": 7
+    }
+  ]
+}

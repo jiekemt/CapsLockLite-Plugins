@@ -1,9 +1,10 @@
-## 新增 / 修改插件名单
+## 新增插件 / 修改图标或名单
 
 - 插件名称：
 - 插件仓库：
-- 插件版本与 Release tag：
+- Release 版本与 tag（仅新增插件填写）：
 - 插件用途：
+- 本次 PR 类型：新插件上架 / 图标修改 / 名称或仓库信息变更 / 其他
 
 ## 权限与行为说明
 
@@ -14,9 +15,9 @@
 ## 发布检查
 
 - [ ] 仓库名为 `capslocklite-plugin-<slug>`，公开且未归档
-- [ ] 最新正式 Release tag 为 `vX.Y.Z`，与 `plugin.json.version` 一致
-- [ ] `plugin.json.source_sha256` 与 `plugin.cs` 一致；旧版兼容 `icon.png` 存在时 `icon_sha256` 一致
-- [ ] 已添加 `icons/<slug>.json` 并运行 `python3 tools/sync_icons.py`，`plugins.json` 中的 `icon` 与图标源文件一致
+- [ ] 已添加/修改 `icons/<slug>.json`，并运行 `python3 tools/sync_icons.py`
 - [ ] 图标只含几何数据、不含颜色，并在 48px 下可清楚辨认
+- [ ] 新插件条目由 `python3 tools/sync_registry.py --add owner/repo --name "..."` 生成，字段完整且没有手改版本、Star、SHA、发布时间等数据
+- [ ] `python3 tools/validate_registry.py` 通过
 - [ ] 已在本地 CapsLock Lite 导入、信任、触发测试通过
-- [ ] `plugins.json` 只修改了与本次插件相关的 `name`、`repo`、`added_at` 与 `icon` 记录
+- [ ] 若是已收录插件的新版本：没有手改 `plugins.json` 的版本/哈希，明白需等维护者重新审查并通过 **approve-plugin** 工作流后才会分发

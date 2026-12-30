@@ -7,33 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from validate_registry import ValidationError, load_json_text, validate_icon  # noqa: E402
-
-
-def dump_registry(registry):
-    """Pretty JSON with one compact line per icon shape, keeping diffs readable."""
-    lines = ["{", '  "schema_version": 1,', '  "plugins": [']
-    plugins = registry["plugins"]
-    for index, item in enumerate(plugins):
-        comma = "," if index + 1 < len(plugins) else ""
-        icon = item["icon"]
-        lines.append("    {")
-        lines.append('      "name": ' + json.dumps(item["name"], ensure_ascii=False) + ",")
-        lines.append('      "repo": ' + json.dumps(item["repo"], ensure_ascii=False) + ",")
-        lines.append('      "added_at": ' + json.dumps(item["added_at"], ensure_ascii=False) + ",")
-        lines.append('      "icon": {')
-        lines.append('        "viewBox": ' + json.dumps(icon.get("viewBox", 64)) + ",")
-        lines.append('        "stroke": ' + json.dumps(icon.get("stroke", 4.2)) + ",")
-        lines.append('        "shapes": [')
-        shapes = icon["shapes"]
-        for shape_index, shape in enumerate(shapes):
-            shape_comma = "," if shape_index + 1 < len(shapes) else ""
-            lines.append("          " + json.dumps(shape, ensure_ascii=False, separators=(",", ":")) + shape_comma)
-        lines.append("        ]")
-        lines.append("      }")
-        lines.append("    }" + comma)
-    lines.extend(["  ]", "}"])
-    return "\n".join(lines) + "\n"
+from validate_registry import ValidationError, dump_registry, load_json_text, validate_icon  # noqa: E402
 
 
 def main():
@@ -42,8 +16,8 @@ def main():
     registry = load_json_text(registry_path.read_text(encoding="utf-8-sig"), "plugins.json")
     if not isinstance(registry, dict) or set(registry.keys()) != {"schema_version", "plugins"}:
         raise ValidationError("plugins.json: only schema_version and plugins are allowed")
-    if type(registry.get("schema_version")) is not int or registry["schema_version"] != 1:
-        raise ValidationError("plugins.json: schema_version must be 1")
+    if type(registry.get("schema_version")) is not int or registry["schema_version"] != 2:
+        raise ValidationError("plugins.json: schema_version must be 2")
     plugins = registry.get("plugins")
     if not isinstance(plugins, list):
         raise ValidationError("plugins.json: plugins must be an array")

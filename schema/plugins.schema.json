@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jiekemt/CapsLockLite-Plugins/schema/plugins.schema.json",
-  "title": "CapsLock Lite reviewed plugin registry",
+  "title": "CapsLock Lite self-contained plugin registry",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -10,7 +10,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": 1
+      "const": 2
     },
     "plugins": {
       "type": "array",
@@ -22,7 +22,16 @@
           "name",
           "repo",
           "added_at",
-          "icon"
+          "icon",
+          "stars",
+          "id",
+          "version",
+          "author",
+          "description",
+          "license",
+          "min_host_version",
+          "source_sha256",
+          "published_at"
         ],
         "properties": {
           "name": {
@@ -42,6 +51,54 @@
           },
           "icon": {
             "$ref": "#/$defs/icon"
+          },
+          "stars": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "GitHub stargazers_count recorded by the official scheduled sync."
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9_-]*(?:\\.[a-z0-9][a-z0-9_-]*)+$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+            "description": "Reviewed and approved plugin version. The client installs exactly this tag and never the newest unreviewed release."
+          },
+          "author": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "^[^\\r\\n\\t]+$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "^[^\\r\\n\\t]+$"
+          },
+          "license": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[^\\r\\n\\t]+$"
+          },
+          "min_host_version": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+          },
+          "source_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "published_at": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+            "description": "UTC publish time of the approved GitHub Release."
           }
         }
       }

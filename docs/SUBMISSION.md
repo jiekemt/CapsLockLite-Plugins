@@ -1,6 +1,6 @@
 # 插件申报流程
 
-> 插件市场不接受客户端上传或在市场仓库直接放插件代码；所有申报都在 GitHub 上通过 Pull Request 完成。
+> 插件市场不接受客户端上传或在市场仓库直接放插件代码；新插件通过 GitHub Pull Request 申报，后续版本通过官方同步 + 人工审批发布。
 
 ## 1. 准备插件仓库
 
@@ -13,7 +13,7 @@
    (Get-FileHash .\plugin.cs -Algorithm SHA256).Hash.ToLowerInvariant()
    ```
 
-5. 如需要兼容 1.33.3 及更早的客户端，把旧版 `icon.png`（1:1、48–512px、≤256 KiB）放到根目录，并计算 `icon_sha256` 写入 `plugin.json` 的 `icon_sha256`（可选）。新版客户端不再读取该文件，市场图标将在 PR 步骤中提供。
+5. 如需要兼容旧版客户端，把 `icon.png`（1:1、48–512px、≤256 KiB）放到根目录，并计算 `icon_sha256` 写入 `plugin.json` 的 `icon_sha256`（可选）。新版客户端不再读取该文件，市场图标在 PR 中提供。
 6. 在 README 中说明插件用途、动作、权限、写入位置和是否联网。
 
 ## 2. 本地验证
@@ -34,31 +34,30 @@
    ```
 
 3. 在 GitHub 仓库的 Releases 页面以该 tag 发布正式 Release（不要勾选 prerelease，也不要保存为 draft）。
-4. 发布后确认 GitHub API 的 `releases/latest` 返回该 tag；客户端只读取最新正式 Release。
-5. 以后再发布新版本，只需重复更新版本/hash、提交、打新 tag、发布新 Release；不需要再次修改市场名单。
+4. 发布后确认 GitHub API 的 `releases/latest` 返回该 tag；初始上架和后续审批都只接受正式 Release。
 
 ## 4. 向市场提交 PR
 
 1. Fork <https://github.com/jiekemt/CapsLockLite-Plugins>。
 2. 在 `icons/<slug>.json` 新建矢量图标数据（`<slug>` 即仓库名去掉 `capslocklite-plugin-` 前缀）。图标数据只描述几何，不允许颜色；格式与限制见 [PLUGIN_CONVENTIONS.md](PLUGIN_CONVENTIONS.md#图标数据)。
-3. 编辑 `plugins.json`，在 `plugins` 数组中追加一条包含 `name`、`repo`、`added_at` 的记录（`icon` 由下一步写入）：
+3. 在本地运行以下命令生成完整名单条目（该工具会读取 GitHub 仓库、Release、清单和源码哈希，并写入 `stars`、`version`、`source_sha256`、`published_at` 等全部字段）：
 
-   ```json
-   {
-     "name": "你的插件显示名",
-     "repo": "https://github.com/<owner>/capslocklite-plugin-<slug>",
-     "added_at": "2026-12-30T10:00:00Z"
-   }
+   ```bash
+   export GITHUB_TOKEN=<你的 GitHub Token>   # 建议提供，避免匿名 API 限流
+   python3 tools/sync_registry.py --add <owner>/capslocklite-plugin-<slug> --name "你的插件显示名"
+   python3 tools/sync_icons.py
+   python3 tools/validate_registry.py
    ```
 
-4. 运行 `python3 tools/sync_icons.py`，把 `icons/<slug>.json` 同步进 `plugins.json` 对应条目的 `icon` 字段；同时提交图标源文件和 `plugins.json`。
-5. 保持 `schema_version` 为 `1`；`added_at` 为 UTC 收录时间（`YYYY-MM-DDTHH:MM:SSZ`），维护者合并时可按实际合并时间更新。最终每条记录严格只包含 `name`、`repo`、`added_at`、`icon`，不要写入版本、Star、描述、SHA 或其他字段。
-6. 提交 PR，按模板说明权限、网络访问、许可证和本地验证结果。
-7. 等待 GitHub Actions 校验通过和人工审查；审查规则见 [REVIEW.md](REVIEW.md)。
+   `name` 必须与 `plugin.json.name` 完全一致；`added_at` 默认取当前 UTC 时间，维护者合并时可按实际合并时间调整。不要手写版本、Star、描述、SHA 或图标以外的字段。
+4. 保持 `schema_version` 为 `2`。提交 `icons/<slug>.json` 与更新后的 `plugins.json`。
+5. 提交 PR，按模板说明权限、网络访问、许可证和本地验证结果。
+6. 等待 GitHub Actions 校验通过和人工审查；审查规则见 [REVIEW.md](REVIEW.md)。
 
-## 5. 维护者合并
+## 5. 维护者合并与后续更新
 
-维护者审查通过后合并 PR。合并到 `main` 后，客户端下一次刷新市场即可按 `plugins.json` 读取插件仓库的 GitHub 信息和最新 Release。
+- 维护者审查通过后合并 PR。新插件的初始版本随该 PR 一并审查，合并后客户端下一次刷新市场即可一次读取 `plugins.json` 看到并安装它。
+- 插件后续发布新版本时，作者只需在自己的仓库发布新 Release，无需再改市场仓库。官方每日同步会创建/更新待审查 issue；维护者重新审查后手动运行 **approve-plugin** 工作流写入新版本，客户端才会收到更新。详见 [UPDATES.md](UPDATES.md)。
 
 ## 常见退回原因
 
@@ -66,5 +65,6 @@
 - 没有正式 Release、tag 与版本不一致、发布内容与清单哈希不匹配；
 - 缺少许可证/README，或未说明高权限/联网行为；
 - 源码使用了 C# 6+ 语法、多个 `IPlugin` 实现或需要额外文件；
-- `plugins.json` 中写了多余字段、缺少 `icon` 或 `icon` 与 `icons/<slug>.json` 不一致（请运行 `python3 tools/sync_icons.py`）；
-- `name` 与 `plugin.json.name` 不一致，或图标数据越界、含颜色字段、在 48px 下无法辨认。
+- 缺少 `icon`、`icon` 与 `icons/<slug>.json` 不一致，或图标数据越界、含颜色字段、在 48px 下无法辨认；
+- `name` 与 `plugin.json.name` 不一致，或手改/伪造了工具生成的版本、Star、SHA 等字段；
+- 直接调用 `--approve` 试图发布未经过审查的版本。

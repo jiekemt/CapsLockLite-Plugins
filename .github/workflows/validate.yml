@@ -30,12 +30,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Ensure plugins.json embeds icons/ sources
-        run: python3 tools/sync_icons.py --check
-      - name: Validate registry, manifests and icons
-        run: python3 tools/validate_registry.py
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Validate registry, manifests and icons offline
+        run: |
+          python3 tools/sync_icons.py --check
+          python3 tools/validate_registry.py
   compile:
     runs-on: windows-latest
     steps:

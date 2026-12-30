@@ -1,0 +1,55 @@
+name: approve-plugin
+
+# Manual review gate: only maintainers with write access can dispatch this workflow.
+# Plugins publishing a new GitHub Release does NOT distribute it to clients; the
+# scheduled sync only reports it for review. Dispatch this workflow with the exact
+# repository and version after reviewing the new plugin source and permissions.
+on:
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: '已审查通过的插件仓库（owner/capslocklite-plugin-slug）'
+        required: true
+        type: string
+      version:
+        description: '已审查通过的版本（MAJOR.MINOR.PATCH）'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: market-registry-write
+  cancel-in-progress: false
+
+jobs:
+  approve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify and record the approved version
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPROVE_REPO: ${{ inputs.repository }}
+          APPROVE_VERSION: ${{ inputs.version }}
+        run: python3 tools/sync_registry.py --approve "$APPROVE_REPO" --version "$APPROVE_VERSION"
+
+      - name: Validate catalog offline
+        run: python3 tools/validate_registry.py
+
+      - name: Commit approved version
+        env:
+          APPROVE_REPO: ${{ inputs.repository }}
+          APPROVE_VERSION: ${{ inputs.version }}
+        run: |
+          git config user.name "CapsLock Lite Market Bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add plugins.json
+          if git diff --cached --quiet; then
+            echo "plugins.json unchanged"
+          else
+            git commit -m "release: approve ${APPROVE_REPO} ${APPROVE_VERSION}"
+            git push
+          fi

@@ -24,7 +24,7 @@ UTF-8 JSON，严格只包含以下字段（`icon_sha256` 仅兼容旧版客户�
 | `schema_version` | integer | 固定为 `1` |
 | `id` | string | 小写点分反向域名；全市场唯一；最长 64 字符 |
 | `name` | string | 与市场 `plugins.json` 中的 `name` 完全一致；1–60 字符 |
-| `version` | string | 严格 `MAJOR.MINOR.PATCH`；必须等于最新 Release tag 去掉 `v` |
+| `version` | string | 严格 `MAJOR.MINOR.PATCH`；必须等于 Release tag 去掉 `v` |
 | `author` | string | 1–60 字符 |
 | `description` | string | 1–160 字符，单行说明 |
 | `license` | string | 1–40 字符，如 `MIT` |
@@ -34,9 +34,34 @@ UTF-8 JSON，严格只包含以下字段（`icon_sha256` 仅兼容旧版客户�
 
 示例见 [examples/plugin-template/plugin.json](../examples/plugin-template/plugin.json)。
 
+## 市场名单如何承载这些数据
+
+市场仓库的 `plugins.json`（schema v2）是客户端的**唯一市场数据源**。每条记录把渲染列表和安装所需的字段全部内嵌：
+
+- 基本展示：`name`、`repo`、`added_at`、`stars`、`icon`；
+- 审核通过的清单：`id`、`version`、`author`、`description`、`license`、`min_host_version`、`source_sha256`；
+- 已审核 Release 的发布时间：`published_at`。
+
+这些字段由官方爬虫校验后生成，提交 PR 时不要手工描述或篡改；`version`、`source_sha256`、`published_at` 只有在版本通过重新审查后才会更新。
+
+官方同步与审查：
+
+- 每日计划任务运行 `tools/sync_registry.py --sync`，只自动更新 `stars` 等非版本元数据；发现更新版本时只写待审查报告/issue，不改写已审核版本字段。
+- 人工审查通过后，通过手动触发的 `approve-plugin` 工作流写入审核版本（或维护者运行 `tools/sync_registry.py --approve owner/repo --version X.Y.Z`）。
+- 客户端打开或刷新市场只请求一次 `plugins.json`，不再调用每个插件仓库的 GitHub API；安装时只按已审核版本 tag 下载 `plugin.cs`，并校验名单中的 `source_sha256`。
+
+## 发布版本
+
+1. 更新 `plugin.json.version` 为新的 `X.Y.Z`，并重新计算 `source_sha256`（如同时更新旧版 `icon.png`，再更新 `icon_sha256`）。
+2. 提交 `plugin.cs`、`plugin.json` 和可选的旧版 `icon.png`。
+3. 创建与版本一致的 tag：`vX.Y.Z`。
+4. 在该 tag 上发布正式 GitHub Release，不要勾选 prerelease 或保持 draft。
+5. 同一 tag 发布后不得移动、删除或复用；任何已发布文件的修改都必须使用新版本号和新 tag。
+6. 等待官方同步发现并由维护者重新审查；审查通过写入 `plugins.json` 前，客户端仍只分发上一个已审核版本。
+
 ## 图标数据
 
-新版客户端的市场图标来自**市场仓库**，不再逐个访问插件仓库下载 `icon.png`。图标以纯几何数据随 `plugins.json` 一次下发；客户端使用当前主题的单一强调色绘制，图标数据本身不能携带颜色，从而保证六个插件乃至整个市场风格统一、不会花花绿绿。
+新版客户端的市场图标来自**市场仓库**，客户端不再逐个访问插件仓库下载 `icon.png`。图标以纯几何数据随 `plugins.json` 一次下发；客户端使用当前主题的单一强调色绘制，图标数据本身不能携带颜色，从而保证整个市场风格统一。
 
 - 图标源文件放在市场仓库的 `icons/<slug>.json`，`<slug>` 为插件仓库名去掉 `capslocklite-plugin-` 前缀。
 - 修改或新增图标后运行 `python3 tools/sync_icons.py`，把图标数据同步进 `plugins.json` 对应条目的 `icon` 字段；CI 会用 `--check` 确认两者一致。
@@ -73,18 +98,9 @@ UTF-8 JSON，严格只包含以下字段（`icon_sha256` 仅兼容旧版客户�
 
 ### 旧版客户端兼容
 
-- 插件仓库仍可选带 `icon.png`（1:1、48–512px、≤256 KiB），供 1.33.3 及更早版本使用；`plugin.json.icon_sha256` 必须与它匹配。
-- 新版客户端完全忽略插件仓库的 `icon.png` 与 `icon_sha256`；如果 `plugins.json` 缺少 `icon`（例如旧缓存），新版客户端会回退绘制名称首字符，直到刷新拿到新名单。
+- 插件仓库仍可选带 `icon.png`（1:1、48–512px、≤256 KiB），供旧版客户端使用；`plugin.json.icon_sha256` 必须与它匹配。
+- 新版客户端完全忽略插件仓库的 `icon.png` 与 `icon_sha256`；如果 `plugins.json` 缺少有效 `icon`，新版客户端回退绘制名称首字符。
 - 旧版 `icon.png` 的改动只影响旧版客户端，仍需按旧规则提升插件版本并发布新 Release；新版矢量图标的改动只提交到市场仓库，不需要提升插件版本。
-## 发布版本
-
-1. 更新 `plugin.json.version` 为新的 `X.Y.Z`，并重新计算 `source_sha256`（如同时更新旧版 `icon.png`，再更新 `icon_sha256`）。
-2. 提交 `plugin.cs`、`plugin.json` 和可选的旧版 `icon.png`。
-3. 创建与版本一致的 tag：`vX.Y.Z`。
-4. 在该 tag 上发布正式 GitHub Release，不要勾选 prerelease 或保持 draft。
-5. 同一 tag 发布后不得移动、删除或复用；任何已发布文件的修改都必须使用新版本号和新 tag。
-
-客户端只读取最新正式 Release（GitHub `releases/latest`），再按该 tag 读取 `plugin.json` 与 `plugin.cs`，不读取默认分支上的文件；图标来自市场仓库 `plugins.json` 内嵌的 `icon` 数据。
 
 ## 运行时边界
 

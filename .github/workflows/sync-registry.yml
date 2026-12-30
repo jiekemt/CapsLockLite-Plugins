@@ -1,0 +1,62 @@
+name: sync-registry
+
+on:
+  schedule:
+    # Daily at 03:17 UTC (11:17 Asia/Shanghai).
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: market-registry-write
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Crawl plugin repositories
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/sync_registry.py --sync --report pending-updates.md
+
+      - name: Validate catalog offline
+        run: python3 tools/validate_registry.py
+
+      - name: Commit non-version metadata changes
+        run: |
+          git config user.name "CapsLock Lite Market Bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add plugins.json
+          if git diff --cached --quiet; then
+            echo "plugins.json unchanged"
+          else
+            git commit -m "chore: refresh plugin market metadata"
+            git push
+          fi
+
+      - name: Publish pending review or sync warnings
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TITLE="插件市场待审查更新与同步提示"
+          gh label create plugin-review --color FBCA04 --description "插件新版本等待重新审查或同步异常" 2>/dev/null || true
+          EXISTING=$(gh issue list --state open --label plugin-review --limit 100 --json number,title --jq '.[] | select(.title == "'"$TITLE"'") | .number' | head -n 1)
+          if [ -s pending-updates.md ]; then
+            cat pending-updates.md >> "$GITHUB_STEP_SUMMARY"
+            if [ -n "$EXISTING" ]; then
+              gh issue edit "$EXISTING" --body-file pending-updates.md
+            else
+              gh issue create --title "$TITLE" --body-file pending-updates.md --label plugin-review
+            fi
+          else
+            echo "没有待审查的版本更新或同步异常。"
+            if [ -n "$EXISTING" ]; then
+              gh issue close "$EXISTING" --comment "所有待审查版本已处理，当前无待审查项。"
+            fi
+          fi

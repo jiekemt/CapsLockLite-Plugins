@@ -1,19 +1,28 @@
 # CapsLock Lite 插件市场
 
-这里是 CapsLock Lite 的官方插件名单仓库。客户端固定读取本仓库 `main` 分支的 `plugins.json`，只展示经过审查的插件。
+这里是 CapsLock Lite 的官方插件名单仓库。客户端固定读取本仓库 `main` 分支的 `plugins.json`，**一次请求即可获得插件市场的全部展示与更新信息**，不再逐个调用各插件仓库的 GitHub API。
 
-## 名单格式
+## `plugins.json`（schema v2）
 
-`plugins.json` 记录每个过审插件的显示名称、GitHub 仓库链接、UTC 收录时间，以及随名单一次下发的矢量图标数据：
+每个条目都是完整、自包含的已审核数据：显示信息、审核通过的版本与清单、源码哈希、发布时间、Star 数以及矢量图标。示例：
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "plugins": [
     {
       "name": "示例插件",
       "repo": "https://github.com/example/capslocklite-plugin-example",
       "added_at": "2026-12-29T14:00:00Z",
+      "stars": 12,
+      "id": "com.example.plugin",
+      "version": "1.2.0",
+      "author": "Example",
+      "description": "一句话说明插件用途。",
+      "license": "MIT",
+      "min_host_version": "1.32.1",
+      "source_sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "published_at": "2026-12-29T12:00:00Z",
       "icon": {
         "viewBox": 64,
         "stroke": 4.2,
@@ -28,38 +37,55 @@
 }
 ```
 
-市场名单不保存版本、commit、SHA-256、Star 或描述；只额外保存市场收录时间 `added_at` 和图标几何数据 `icon`。客户端会从每个插件自己的 GitHub 仓库读取：
+| 字段 | 含义 |
+| --- | --- |
+| `name` / `repo` / `added_at` | 显示名、GitHub 仓库链接、UTC 收录时间 |
+| `stars` | 官方定时同步记录的 GitHub Star 数 |
+| `id` / `version` / `author` / `description` / `license` / `min_host_version` / `source_sha256` | 审核通过的 `plugin.json` 清单字段与源码 SHA-256 |
+| `published_at` | 该已审核 Release 的 UTC 发布时间（用于“按更新时间排序”） |
+| `icon` | 不含颜色的纯几何矢量图标数据，由客户端按主题绘制 |
 
-- 仓库元数据与 Star 数；
-- 最新正式 Release 与 tag（`vMAJOR.MINOR.PATCH`）；
-- 该 tag 根目录的 `plugin.json` 与 `plugin.cs`。
+完整约束见 [schema/plugins.schema.json](schema/plugins.schema.json) 与 [docs/PLUGIN_CONVENTIONS.md](docs/PLUGIN_CONVENTIONS.md)。
+
+## 官方同步与版本审查
+
+- **每日自动同步**：`.github/workflows/sync-registry.yml` 每天 UTC 03:17（北京时间 11:17）运行 `python3 tools/sync_registry.py --sync`，按名单统一爬取各仓库元数据、Star 数、最新 Release 及清单/源码哈希。
+- **Star 等元数据自动更新**：爬取结果直接提交到 `plugins.json`。
+- **新版本必须重新审查**：爬取发现比名单更新的版本时，**不会修改该插件的版本、源码哈希或发布时间**；只创建/更新带 `plugin-review` 标签的 issue 列出待审查版本、哈希和发布时间，客户端仍分发原已审核版本。
+- **审批后分发**：维护者人工审查通过后，手动运行 `.github/workflows/approve-plugin.yml` 的 `approve-plugin` 工作流，填入 `repository`（`owner/capslocklite-plugin-<slug>`）与 `version`。工作流重新校验该版本 Release、清单与源码哈希后才写入 `plugins.json`。
+- **新插件上架**：在 PR 中提供 `icons/<slug>.json` 后运行 `python3 tools/sync_registry.py --add owner/repo --name "显示名"` 生成完整条目；初始版本随 PR 一起审查。详见 [docs/SUBMISSION.md](docs/SUBMISSION.md)。
+
+客户端每次刷新市场只请求一次 `plugins.json`（带 ETag/缓存）。安装或更新时只下载名单中**已审核版本** tag 下的 `plugin.cs`，并校验内嵌的 `source_sha256`。插件作者后续发布新 Release 不会自动进入客户端，直到重新审查通过。
 
 ## 图标数据
 
-图标不再由客户端逐个插件下载。每个条目的 `icon` 是**不含颜色**的矢量几何数据，客户端使用当前主题的单一强调色绘制，因此全市场图标风格一致，并且刷新市场时只需读取 `plugins.json` 一次即可拿到全部图标。
+- 图标源文件位于 [`icons/<slug>.json`](icons/)，修改后运行 `python3 tools/sync_icons.py` 同步进 `plugins.json`。
+- 图标只允许 `viewBox`、`stroke` 与 `line` / `polygon` / `circle` / `rect` / `arc` 图元，不允许任何颜色字段；客户端按当前主题的单一强调色绘制。
+- 修改图标不需要提升插件版本；但修改 `plugin.cs` / `plugin.json` 必须提升版本、打新 tag 并走版本重新审查流程。
+- 插件仓库里的 `icon.png` 与 `plugin.json.icon_sha256` 仅用于兼容 1.33.4 及更早客户端，新版客户端完全忽略。
 
-- 图标源文件位于 [`icons/<slug>.json`](icons/)；修改后运行 `python3 tools/sync_icons.py`，把数据同步进 `plugins.json`。
-- CI 会运行 `python3 tools/sync_icons.py --check` 与 `python3 tools/validate_registry.py`，校验几何数据、范围与两份内容一致。
-- 几何格式、图元类型、颜色规则与可读性要求见 [docs/PLUGIN_CONVENTIONS.md](docs/PLUGIN_CONVENTIONS.md#图标数据)。
-- 插件仓库里的 `icon.png` 与 `plugin.json.icon_sha256` 仅作为旧版客户端的兼容回退保留，可选；新版客户端不再请求该文件。
+## 本地工具
+
+```bash
+python3 tools/sync_registry.py --sync --report pending-updates.md   # 同步元数据，版本仅报告
+python3 tools/sync_registry.py --add owner/repo --name "显示名"       # 新插件上架条目
+python3 tools/sync_registry.py --approve owner/repo --version 1.2.0   # 审查通过后写入版本
+python3 tools/sync_icons.py                                         # 同步矢量图标
+python3 tools/sync_icons.py --check
+python3 tools/validate_registry.py                                  # 离线校验，不需要 GitHub API
+```
 
 ## 规则与文档
 
 - [docs/PLUGIN_CONVENTIONS.md](docs/PLUGIN_CONVENTIONS.md)：插件仓库目录、清单字段、图标数据与兼容性约定。
-- [docs/NAMING.md](docs/NAMING.md)：GitHub 仓库、插件 Id、版本、文件与主题命名规则。
-- [docs/SUBMISSION.md](docs/SUBMISSION.md)：提交 PR 的完整步骤。
+- [docs/NAMING.md](docs/NAMING.md)：仓库、插件 Id、版本与命名规则。
+- [docs/SUBMISSION.md](docs/SUBMISSION.md)：新插件申报流程。
 - [docs/REVIEW.md](docs/REVIEW.md)：自动校验与人工审查规则。
-- [docs/UPDATES.md](docs/UPDATES.md)：插件如何发布新版本与更新规则。
-- [CONTRIBUTING.md](CONTRIBUTING.md)：贡献入口与 PR 检查清单。
+- [docs/UPDATES.md](docs/UPDATES.md)：版本更新、官方同步与客户端更新判断。
+- [CONTRIBUTING.md](CONTRIBUTING.md)：贡献入口与检查清单。
 - [examples/plugin-template](examples/plugin-template)：最小插件仓库模板。
 - [schema/plugins.schema.json](schema/plugins.schema.json)：`plugins.json` 的 JSON Schema。
 
-## 入口链接
-
-- 市场仓库：<https://github.com/jiekemt/CapsLockLite-Plugins>
-- 贡献插件：<https://github.com/jiekemt/CapsLockLite-Plugins/blob/main/CONTRIBUTING.md>
-- 插件开发契约（主程序仓库）：<https://github.com/jiekemt/CapsLockLite/blob/main/PLUGIN.md>
-
 ## 信任说明
 
-插件通过 `plugin.cs` 注入 CapsLock Lite，并与主程序同进程、以当前用户权限运行，没有沙箱。纳入名单代表仓库与当前版本通过审查；后续版本由插件仓库所有者通过 GitHub Release 发布，客户端会校验 `plugin.json` 与源码 SHA-256。安装/更新与自动更新的信任规则见客户端设置与 [PLUGIN.md](https://github.com/jiekemt/CapsLockLite/blob/main/PLUGIN.md)。
+插件通过 `plugin.cs` 注入 CapsLock Lite，并与主程序同进程、以当前用户权限运行，没有沙箱。市场仅分发人工审查通过并写入 `plugins.json` 的版本；官方爬虫不会自动发布新版本。安装/更新与自动更新的信任规则见客户端设置与 [PLUGIN.md](https://github.com/jiekemt/CapsLockLite/blob/main/PLUGIN.md)。

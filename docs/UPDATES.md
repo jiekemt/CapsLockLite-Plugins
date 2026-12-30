@@ -10,6 +10,7 @@
 6. 插件作者不需要为版本更新提交市场仓库 PR，也不要手改 `plugins.json` 的版本、源码哈希、发布时间或图标。新版本未通过审查时，客户端继续显示并分发原已审核版本。
 7. **图标写在插件发行版的 `plugin.json.icon` 字段中。** 修改图标必须提升版本并发布新 Release，与代码更新走同样的重新审查流程；不再需要向市场仓库提交 `icons/<slug>.json`，也不需要运行 `sync_icons.py`。旧版 `icon.png` 的改动仍按第 1–4 条处理。
 8. 建议在插件仓库保留 `CHANGELOG.md` 并在 GitHub Release 中写明变化、兼容性和权限变化。
+9. **已上架插件可以申请改名。** 在新版本中把 `plugin.json.name` 改为新名称并提升版本；新名称在 Unicode NFKC 规范化、折叠连续空白并忽略大小写后必须与市场内其他插件不重名。官方同步会把名称变更列入待审查报告，维护者人工审查通过后由 `approve-plugin` 写入 `plugins.json.name`；与已有插件重名时无法登记或批准。
 
 ## 官方自动同步
 
@@ -17,8 +18,8 @@
 
 1. `tools/sync_registry.py --sync` 按 `plugins.json` 名单读取每个仓库的 GitHub 元数据（Star）与最新正式 Release（tag 与 `published_at`）——这是每个插件仅有的两个 GitHub API 请求。
 2. 自动更新 `stars`；同名版本内容与已审核记录不一致时只报告警告，不改写已审核字段。
-3. 若 GitHub 上存在比名单更新的正式版本，读取该 tag 的 `plugin.json` 一次得到版本、名称、作者、简介、许可证、最低宿主版本、`source_sha256` 与 `icon`；再读取 `plugin.cs` 校验哈希（原始文件读取，不占 GitHub API 配额）。**不会更新版本/哈希/发布时间/图标**；只将仓库、已审核版本、待审查版本、发布时间与源码哈希写入 `plugin-review` issue。新版本 `plugin.json` 缺少 `icon` 时不会登记审批并会在同步提示中报告。
-4. `.github/workflows/approve-plugin.yml` 只能由有写权限的维护者手动触发：填写 `repository` 与 `version` 后，工具重新校验指定 tag 的 Release、`plugin.json`、`plugin.cs` 与哈希，并把该版本的清单字段和 `icon` 一并写入 `plugins.json` 的该插件条目。未通过人工审查不应触发。
+3. 若 GitHub 上存在比名单更新的正式版本，读取该 tag 的 `plugin.json` 一次得到版本、名称、作者、简介、许可证、最低宿主版本、`source_sha256` 与 `icon`；再读取 `plugin.cs` 校验哈希（原始文件读取，不占 GitHub API 配额）。**不会更新版本/哈希/发布时间/图标/名称**；只将仓库、已审核版本、待审查版本、名称变更（如有）、发布时间与源码哈希写入 `plugin-review` issue。新版本 `plugin.json` 缺少 `icon` 时不会登记审批并会在同步提示中报告；新名称与已上架插件重名时也会拒绝登记并报告。
+4. `.github/workflows/approve-plugin.yml` 只能由有写权限的维护者手动触发：填写 `repository` 与 `version` 后，工具重新校验指定 tag 的 Release、`plugin.json`、`plugin.cs` 与哈希，并把该版本的清单字段（含 `name` 改名，前提是新名称全市场唯一）和 `icon` 一并写入 `plugins.json` 的该插件条目。未通过人工审查不应触发。
 
 ## 客户端如何判断更新
 

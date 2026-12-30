@@ -23,7 +23,7 @@ UTF-8 JSON，严格只包含以下字段（`icon_sha256` 仅兼容旧版客户�
 | --- | --- | --- |
 | `schema_version` | integer | 固定为 `1` |
 | `id` | string | 小写点分反向域名；全市场唯一；最长 64 字符 |
-| `name` | string | 与市场 `plugins.json` 中的 `name` 完全一致；1–60 字符 |
+| `name` | string | 1–60 字符；新插件上架时必须与 `plugins.json.name` 完全一致；已上架插件可在新版本中申请改名，但规范化后必须全市场唯一，审批通过后更新市场名单名称 |
 | `version` | string | 严格 `MAJOR.MINOR.PATCH`；必须等于 Release tag 去掉 `v` |
 | `author` | string | 1–60 字符 |
 | `description` | string | 1–160 字符，单行说明 |

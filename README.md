@@ -52,7 +52,7 @@
 - **每日自动同步**：`.github/workflows/sync-registry.yml` 每天 UTC 03:17（北京时间 11:17）运行 `python3 tools/sync_registry.py --sync`，按名单统一爬取各仓库元数据、Star 数、最新 Release 及清单/源码哈希。
 - **Star 等元数据自动更新**：爬取结果直接提交到 `plugins.json`。
 - **新版本必须重新审查**：爬取发现比名单更新的版本时，**不会修改该插件的版本、源码哈希或发布时间**；只创建/更新带 `plugin-review` 标签的 issue 列出待审查版本、哈希和发布时间，客户端仍分发原已审核版本。
-- **审批后分发**：维护者人工审查通过后，手动运行 `.github/workflows/approve-plugin.yml` 的 `approve-plugin` 工作流，填入 `repository`（`owner/capslocklite-plugin-<slug>`）与 `version`。工作流重新校验该版本 Release、清单与源码哈希后才写入 `plugins.json`。
+- **审批后分发**：维护者人工审查通过后，手动运行 `.github/workflows/approve-plugin.yml` 的 `approve-plugin` 工作流，填入 `repository`（`owner/capslocklite-plugin-<slug>`）与 `version`。工作流重新校验该版本 Release、清单与源码哈希后才写入 `plugins.json`；新版本中的 `plugin.json.name` 若为全市场唯一的新名称，会随审批一起更新 `plugins.json.name`。
 - **新插件上架**：在插件的 `plugin.json` 中内嵌矢量 `icon` 并发布正式 Release，然后运行 `python3 tools/sync_registry.py --add owner/repo --name "显示名"` 生成完整条目；初始版本随 PR 一起审查。详见 [docs/SUBMISSION.md](docs/SUBMISSION.md)。
 
 客户端每次刷新市场只请求一次 `plugins.json`（带 ETag/缓存）。安装或更新时只下载名单中**已审核版本** tag 下的 `plugin.cs`，并校验内嵌的 `source_sha256`。插件作者后续发布新 Release 不会自动进入客户端，直到重新审查通过。

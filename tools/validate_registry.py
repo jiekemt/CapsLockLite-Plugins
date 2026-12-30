@@ -8,6 +8,7 @@ import math
 import re
 import struct
 import sys
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +37,12 @@ ENTRY_FIELDS = (
 
 class ValidationError(Exception):
     pass
+
+def name_key(name):
+    """Comparison key for display names: NFKC, folded whitespace, case-folded."""
+    normalized = unicodedata.normalize("NFKC", name)
+    normalized = " ".join(normalized.split())
+    return normalized.casefold()
 
 def _pairs_no_duplicates(pairs):
     result = {}
@@ -271,16 +278,17 @@ def validate_registry(data):
         name = item["name"]
         repo = item["repo"]
         plugin_id = item["id"]
-        name_key = name.casefold()
+        key_name = name_key(name)
         repo_key = (owner + "/" + repo_name).casefold()
         id_key = plugin_id.casefold()
-        if name_key in seen_names:
-            raise ValidationError(label + ": duplicate plugin name (also at plugins[%d])" % seen_names[name_key])
+        if key_name in seen_names:
+            raise ValidationError(label + ": duplicate plugin name %r (also at plugins[%d]: %r)" % (
+                name, seen_names[key_name][0], seen_names[key_name][1]))
         if repo_key in seen_repos:
             raise ValidationError(label + ": duplicate repository (also at plugins[%d])" % seen_repos[repo_key])
         if id_key in seen_ids:
             raise ValidationError(label + ": duplicate plugin id (also at plugins[%d])" % seen_ids[id_key])
-        seen_names[name_key] = index
+        seen_names[key_name] = (index, name)
         seen_repos[repo_key] = index
         seen_ids[id_key] = index
         entries.append(item)

@@ -139,24 +139,25 @@ def fetch_release(owner, repo_name, token, version=None):
     return tag, release_version, published_at
 
 
-def fetch_release_contents(owner, repo_name, tag, version, expected_name, token):
+def fetch_release_contents(owner, repo_name, tag, version, expected_name, token, require_name=True):
     base = RAW + "/" + owner + "/" + repo_name + "/" + urllib.parse.quote(tag, safe="") + "/"
     try:
         manifest_bytes = request_bytes(base + "plugin.json", "", "application/octet-stream", vr.MAX_MANIFEST_BYTES)
         source_bytes = request_bytes(base + "plugin.cs", "", "application/octet-stream", vr.MAX_SOURCE_BYTES)
     except NotFound as exc:
         raise vr.ValidationError("release is missing plugin.json or plugin.cs: " + str(exc))
-    manifest = vr.load_json_text(manifest_bytes.decode("utf-8-sig"), expected_name + " plugin.json")
-    vr.validate_manifest(manifest, expected_name, expected_name=expected_name, expected_version=version)
+    label = expected_name or (owner + "/" + repo_name)
+    manifest = vr.load_json_text(manifest_bytes.decode("utf-8-sig"), label + " plugin.json")
+    vr.validate_manifest(manifest, label, expected_name=expected_name if require_name else None, expected_version=version)
     if not source_bytes:
-        raise vr.ValidationError(expected_name + ": plugin.cs is empty")
+        raise vr.ValidationError(label + ": plugin.cs is empty")
     try:
         source_bytes.decode("utf-8-sig")
     except UnicodeDecodeError:
-        raise vr.ValidationError(expected_name + ": plugin.cs is not valid UTF-8")
+        raise vr.ValidationError(label + ": plugin.cs is not valid UTF-8")
     actual_hash = hashlib.sha256(source_bytes).hexdigest()
     if actual_hash != manifest["source_sha256"]:
-        raise vr.ValidationError(expected_name + ": plugin.cs SHA-256 does not match source_sha256")
+        raise vr.ValidationError(label + ": plugin.cs SHA-256 does not match source_sha256")
     return manifest
 
 
@@ -166,7 +167,8 @@ def version_key(value):
 
 def approved_fields_match(entry, manifest, published_at):
     icon_matches = "icon" not in manifest or entry["icon"] == manifest["icon"]
-    return (entry["id"] == manifest["id"]
+    return (entry["name"] == manifest["name"]
+            and entry["id"] == manifest["id"]
             and entry["version"] == manifest["version"]
             and entry["author"] == manifest["author"]
             and entry["description"] == manifest["description"]
@@ -178,6 +180,7 @@ def approved_fields_match(entry, manifest, published_at):
 
 
 def apply_manifest(entry, manifest, published_at):
+    entry["name"] = manifest["name"]
     entry["id"] = manifest["id"]
     entry["version"] = manifest["version"]
     entry["author"] = manifest["author"]
@@ -188,6 +191,17 @@ def apply_manifest(entry, manifest, published_at):
     entry["published_at"] = published_at
     if "icon" in manifest:
         entry["icon"] = manifest["icon"]
+
+
+def find_name_conflict(registry, name, exclude_repo=None):
+    key = vr.name_key(name)
+    excluded = exclude_repo.casefold() if exclude_repo else None
+    for item in registry["plugins"]:
+        if excluded is not None and item["repo"].casefold() == excluded:
+            continue
+        if vr.name_key(item["name"]) == key:
+            return item
+    return None
 
 
 def read_registry():
@@ -215,13 +229,16 @@ def build_report(pending, warnings):
             "",
             "> 自动同步只更新 Star 等非版本信息。下面这些新版本尚未写入 `plugins.json`，客户端仍只分发当前已审核版本。",
             "",
-            "| 插件 | 仓库 | 已审核版本 | 待审查版本 | 发布时间 | 源码 SHA-256 |",
-            "| --- | --- | --- | --- | --- | --- |",
+            "| 插件 | 仓库 | 已审核版本 | 待审查版本 | 名称变更 | 发布时间 | 源码 SHA-256 |",
+            "| --- | --- | --- | --- | --- | --- | --- |",
         ])
         for item in pending:
-            lines.append("| %s | `%s` | %s | %s | %s | `%s` |" % (
+            name_change = "—"
+            if item["candidate_name"] != item["name"]:
+                name_change = item["name"] + " → " + item["candidate_name"]
+            lines.append("| %s | `%s` | %s | %s | %s | %s | `%s` |" % (
                 item["name"], item["repo"], item["approved"], item["candidate"],
-                item["published_at"], item["source_sha256"]))
+                name_change, item["published_at"], item["source_sha256"]))
         lines.extend([
             "",
             "### 审查与发布",
@@ -275,7 +292,7 @@ def run_sync(token, report_path):
             warnings.append(label + ": 最新正式版 " + latest_version + " 低于已审核版本 " + approved_version + "，保留已审核版本")
             continue
         try:
-            manifest = fetch_release_contents(owner, repo_name, tag, latest_version, entry["name"], None)
+            manifest = fetch_release_contents(owner, repo_name, tag, latest_version, entry["name"], None, require_name=False)
         except Exception as exc:
             warnings.append(label + ": 版本 " + latest_version + " 校验失败，未登记审查（" + str(exc) + "）")
             continue
@@ -286,15 +303,25 @@ def run_sync(token, report_path):
         if "icon" not in manifest:
             warnings.append(label + ": 新版本 " + latest_version + " 的 plugin.json 缺少 icon，无法登记审批；请作者补充后再发布")
             continue
+        conflict = find_name_conflict(registry, manifest["name"], exclude_repo=entry["repo"])
+        if conflict is not None:
+            warnings.append(label + ": 新版本 " + latest_version + " 的名称「" + manifest["name"]
+                            + "」与已上架插件「" + conflict["name"] + "」（" + conflict["repo"] + "）重名，无法登记审批")
+            continue
         pending.append({
             "name": entry["name"],
+            "candidate_name": manifest["name"],
             "repo": owner + "/" + repo_name,
             "approved": approved_version,
             "candidate": latest_version,
             "published_at": latest_published,
             "source_sha256": manifest["source_sha256"],
         })
-        log("pending review %s: %s -> %s" % (label, approved_version, latest_version))
+        if manifest["name"] != entry["name"]:
+            log("pending review %s: %s -> %s (rename %s -> %s)" % (
+                label, approved_version, latest_version, entry["name"], manifest["name"]))
+        else:
+            log("pending review %s: %s -> %s" % (label, approved_version, latest_version))
     report = build_report(pending, warnings)
     if report_path:
         Path(report_path).write_text(report, encoding="utf-8")
@@ -325,8 +352,9 @@ def run_add(full_name, name, version, added_at, token):
     for item in registry["plugins"]:
         if item["repo"].casefold() == explicit_repo.casefold():
             raise vr.ValidationError(full_name + " is already listed; use --approve for a new version")
-        if item["name"].casefold() == name.casefold():
-            raise vr.ValidationError("plugin name is already listed: " + name)
+        if vr.name_key(item["name"]) == vr.name_key(name):
+            raise vr.ValidationError("plugin name is already listed: %s (%s, %s)" % (
+                item["name"], item["repo"], item["id"]))
     stars = fetch_repo_meta(owner, repo_name, token)
     tag, release_version, published_at = fetch_release(owner, repo_name, token, version)
     manifest = fetch_release_contents(owner, repo_name, tag, release_version, name, None)
@@ -382,7 +410,7 @@ def run_approve(full_name, version, token):
         raise vr.ValidationError("cannot downgrade approved version %s to %s" % (current_version, version))
     stars = fetch_repo_meta(owner, repo_name, token)
     tag, release_version, published_at = fetch_release(owner, repo_name, token, version)
-    manifest = fetch_release_contents(owner, repo_name, tag, release_version, entry["name"], token)
+    manifest = fetch_release_contents(owner, repo_name, tag, release_version, entry["name"], token, require_name=False)
     if version == current_version:
         if not approved_fields_match(entry, manifest, published_at):
             raise vr.ValidationError("version %s is already approved with different content; publish a new version" % version)
@@ -390,7 +418,14 @@ def run_approve(full_name, version, token):
     else:
         if "icon" not in manifest:
             raise vr.ValidationError("version %s plugin.json must contain an icon before approval" % version)
+        conflict = find_name_conflict(registry, manifest["name"], exclude_repo=entry["repo"])
+        if conflict is not None:
+            raise vr.ValidationError("plugin name is already listed: %s (%s, %s)" % (
+                conflict["name"], conflict["repo"], conflict["id"]))
+        old_name = entry["name"]
         apply_manifest(entry, manifest, published_at)
+        if old_name != manifest["name"]:
+            log("renamed: %s -> %s" % (old_name, manifest["name"]))
         log("approved: %s %s -> %s (source %s)" % (full_name, current_version, version, manifest["source_sha256"][:12]))
     entry["stars"] = stars
     changed = save_registry(registry)

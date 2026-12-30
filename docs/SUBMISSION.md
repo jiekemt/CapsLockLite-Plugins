@@ -48,7 +48,7 @@
    python3 tools/validate_registry.py
    ```
 
-   `name` 必须与 `plugin.json.name` 完全一致；`added_at` 默认取当前 UTC 时间，维护者合并时可按实际合并时间调整。不要手写版本、Star、描述、SHA、图标或其他字段。
+   `name` 必须与 `plugin.json.name` 完全一致；`added_at` 默认取当前 UTC 时间，维护者合并时可按实际合并时间调整。名称查重会先做 Unicode NFKC 规范化、折叠连续空白并忽略大小写，与已有插件重名会直接失败并列出冲突插件。不要手写版本、Star、描述、SHA、图标或其他字段。
 3. 保持 `schema_version` 为 `2`，提交更新后的 `plugins.json`。**不再需要提交 `icons/<slug>.json` 或运行 `sync_icons.py`。**
 4. 提交 PR，按模板说明权限、网络访问、许可证和本地验证结果。
 5. 等待 GitHub Actions 校验通过和人工审查；审查规则见 [REVIEW.md](REVIEW.md)。
@@ -56,7 +56,7 @@
 ## 5. 维护者合并与后续更新
 
 - 维护者审查通过后合并 PR。新插件的初始版本随该 PR 一并审查（含 `plugin.json.icon`），合并后客户端下一次刷新市场即可一次读取 `plugins.json` 看到并安装它。
-- 插件后续发布新版本（包括只改图标）时，作者只需在自己的仓库发布新 Release，无需再改市场仓库。官方每日同步会创建/更新待审查 issue；维护者重新审查后手动运行 **approve-plugin** 工作流写入新版本，客户端才会收到更新。详见 [UPDATES.md](UPDATES.md)。
+- 插件后续发布新版本（包括只改图标或申请改名）时，作者只需在自己的仓库发布新 Release，无需再改市场仓库。官方每日同步会创建/更新待审查 issue（名称变更会单独标注）；维护者重新审查后手动运行 **approve-plugin** 工作流写入新版本，客户端才会收到更新。详见 [UPDATES.md](UPDATES.md)。
 
 ## 常见退回原因
 
@@ -65,5 +65,5 @@
 - 缺少许可证/README，或未说明高权限/联网行为；
 - 源码使用了 C# 6+ 语法、多个 `IPlugin` 实现或需要额外文件；
 - `plugin.json` 缺少 `icon`，或图标数据越界、含颜色字段、在 48px 下无法辨认；
-- `name` 与 `plugin.json.name` 不一致，或手改/伪造了工具生成的版本、Star、SHA、发布时间、图标等字段；
+- `name` 与 `plugin.json.name` 不一致，改名后的新名称与市场内已有插件重名（规范化后比较），或手改/伪造了工具生成的版本、Star、SHA、发布时间、图标等字段；
 - 直接调用 `--approve` 试图发布未经过审查的版本。

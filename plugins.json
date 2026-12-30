@@ -159,6 +159,33 @@
           {"type":"line","points":[[44,37],[38,43],[44,49]],"paint":"stroke","width":4.2}
         ]
       }
+    },
+    {
+      "name": "屏幕准心",
+      "repo": "https://github.com/jiekemt/capslocklite-plugin-crosshair",
+      "added_at": "2026-12-30T09:12:20Z",
+      "stars": 0,
+      "id": "com.capslocklite.crosshair",
+      "version": "2.3.0",
+      "author": "CapsLock Lite 社区",
+      "description": "屏幕中央的可自定义准心：支持多种样式、颜色、尺寸与多显示器位置，在宿主统一绘制的设置页即时调整。",
+      "license": "MIT",
+      "min_host_version": "1.32.1",
+      "source_sha256": "ba0d90610509ec4098ebddb0bc375bff56c29523b0537978c9e53f284283314e",
+      "published_at": "2026-12-30T09:11:26Z",
+      "icon": {
+        "viewBox": 64,
+        "stroke": 4.2,
+        "shapes": [
+          {"type":"circle","cx":32,"cy":32,"r":22,"paint":"tint"},
+          {"type":"circle","cx":32,"cy":32,"r":22,"paint":"stroke"},
+          {"type":"line","points":[[32,14],[32,26]],"paint":"stroke","width":4.2},
+          {"type":"line","points":[[32,38],[32,50]],"paint":"stroke","width":4.2},
+          {"type":"line","points":[[14,32],[26,32]],"paint":"stroke","width":4.2},
+          {"type":"line","points":[[38,32],[50,32]],"paint":"stroke","width":4.2},
+          {"type":"circle","cx":32,"cy":32,"r":2.6,"paint":"solid"}
+        ]
+      }
     }
   ]
 }

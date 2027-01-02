@@ -2,9 +2,10 @@ name: sync-registry
 
 on:
   schedule:
-    # Hourly at minute 0 UTC (Beijing time on the hour, UTC+8).
-    # GitHub Actions may delay or skip scheduled runs under load.
-    - cron: '0 * * * *'
+    # Hourly at minute 17 UTC (Beijing time at :17, UTC+8). Off the top
+    # of the hour to avoid GitHub Actions scheduling peaks; scheduled
+    # runs are best-effort and may still be delayed or skipped under load.
+    - cron: '17 * * * *'
   workflow_dispatch:
 
 permissions:

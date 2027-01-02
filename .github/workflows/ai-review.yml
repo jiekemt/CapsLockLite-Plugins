@@ -1,0 +1,42 @@
+name: ai-review
+
+# Read-only pre-review: this workflow never writes plugins.json and never
+# approves a release. Manual review + approve-plugin remain mandatory.
+on:
+  workflow_run:
+    workflows: ["sync-registry"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '忽略已存在的同版本 AI 预审评论，强制重新生成'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  issues: write
+  models: read
+
+concurrency:
+  group: market-ai-review
+  cancel-in-progress: true
+
+jobs:
+  pre-review:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Shanghai
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: AI pre-review pending plugin updates
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          AI_REVIEW_MODELS: "${{ vars.AI_REVIEW_MODELS || 'openai/gpt-4.1-mini,openai/gpt-4o-mini' }}"
+          AI_REVIEW_FORCE: ${{ inputs.force }}
+        run: python3 tools/ai_review.py

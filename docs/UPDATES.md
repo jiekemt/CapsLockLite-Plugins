@@ -21,6 +21,13 @@
 3. 若 GitHub 上存在比名单更新的正式版本，读取该 tag 的 `plugin.json` 一次得到版本、名称、作者、简介、许可证、最低宿主版本、`source_sha256` 与 `icon`；再读取 `plugin.cs` 校验哈希（原始文件读取，不占 GitHub API 配额）。**不会更新版本/哈希/发布时间/图标/名称**；只将仓库、已审核版本、待审查版本、名称变更（如有）、发布时间（北京时间）与源码哈希写入 `plugin-review` issue。新版本 `plugin.json` 缺少 `icon` 时不会登记审批并会在同步提示中报告；新名称与已上架插件重名时也会拒绝登记并报告。
 4. `.github/workflows/approve-plugin.yml` 只能由有写权限的维护者手动触发：填写 `repository` 与 `version` 后，工具重新校验指定 tag 的 Release、`plugin.json`、`plugin.cs` 与哈希，并把该版本的清单字段（含 `name` 改名，前提是新名称全市场唯一）和 `icon` 一并写入 `plugins.json` 的该插件条目。未通过人工审查不应触发。
 
+### AI 预审（辅助，不代替人工）
+
+- `sync-registry` 成功后，`.github/workflows/ai-review.yml` 会自动运行（也可以在 Actions 中手动触发，勾选 `force` 可忽略已有同版本预审结果重新生成）。
+- 工作流以 `models: read` 权限调用 GitHub Models，对每个待审查版本对比上一已审核版本的 `plugin.json` 与 `plugin.cs`，将风险摘要、发现与建议人工核查项写入当前 `plugin-review` issue 的**同一条** AI 预审评论；后续运行更新这条评论，不重复刷屏。
+- 同一批待审版本（仓库、版本、发布时间、源码 SHA-256、模型配置均相同）只生成一次；待审版本或配置变化后自动重新生成。模型默认 `openai/gpt-4.1-mini`，可在仓库变量 `AI_REVIEW_MODELS` 中配置（逗号分隔，按顺序回退）。
+- 模型只看到清单字段与源码文本（大文件会截断并提示），不会执行插件代码；材料中的提示注入可能影响模型输出，因此报告仅是线索，**不得作为审批依据**，人工审查与 `approve-plugin` 手动触发仍是必需步骤。
+
 **时间展示约定**：同步报告、issue 与审批日志中的同步运行时间、Release 发布时间均按北京时间（UTC+8）展示；`plugins.json` 内的 `added_at` / `published_at` 仍保存为 UTC `YYYY-MM-DDTHH:MM:SSZ`，由工具自动转换，维护者无需手动换算。
 
 ## 客户端如何判断更新

@@ -14,7 +14,7 @@
 
 ## 官方自动同步
 
-`.github/workflows/sync-registry.yml` 每天北京时间 08:00（UTC 00:00）或手动触发时运行：
+`.github/workflows/sync-registry.yml` 每小时（UTC 每小时第 0 分钟，即北京时间整点）或手动触发时运行（GitHub Actions 定时调度在高峰期可能延迟或跳过）：
 
 1. `tools/sync_registry.py --sync` 按 `plugins.json` 名单读取每个仓库的 GitHub 元数据（Star）与最新正式 Release（tag 与 `published_at`）——这是每个插件仅有的两个 GitHub API 请求。
 2. 自动更新 `stars`；同名版本内容与已审核记录不一致时只报告警告，不改写已审核字段。

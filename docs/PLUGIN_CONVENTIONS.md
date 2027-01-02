@@ -46,7 +46,7 @@ UTF-8 JSON，严格只包含以下字段（`icon_sha256` 仅兼容旧版客户�
 
 官方同步与审查：
 
-- 每日计划任务运行 `tools/sync_registry.py --sync`，只自动更新 `stars` 等非版本元数据；发现更新版本时只写待审查报告/issue，不改写已审核版本字段。
+- 每小时计划任务运行 `tools/sync_registry.py --sync`，只自动更新 `stars` 等非版本元数据；发现更新版本时只写待审查报告/issue，不改写已审核版本字段。
 - 人工审查通过后，通过手动触发的 `approve-plugin` 工作流写入审核版本（或维护者运行 `tools/sync_registry.py --approve owner/repo --version X.Y.Z`）。
 - 客户端打开或刷新市场只请求一次 `plugins.json`，不再调用每个插件仓库的 GitHub API；安装时只按已审核版本 tag 下载 `plugin.cs`，并校验名单中的 `source_sha256`。
 

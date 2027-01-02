@@ -28,7 +28,7 @@
 1. 修改 `plugin.cs` 和/或 `plugin.json`（文本字段或 `icon`），提升 `plugin.json.version`，重新计算 `source_sha256`。
 2. 提交修改，创建新的 `vX.Y.Z` tag，并发布正式 GitHub Release。
 
-市场官方每日自动同步会读取新 Release：
+市场官方每小时自动同步会读取新 Release：
 
 - 自动更新 `stars`；
 - 发现更高版本时只创建/更新 `plugin-review` issue，**不会修改 `plugins.json`，也不会立即向客户端分发**；

@@ -49,7 +49,7 @@
 
 ## 官方同步与版本审查
 
-- **每日自动同步**：`.github/workflows/sync-registry.yml` 每天北京时间 08:00（UTC 00:00）运行 `python3 tools/sync_registry.py --sync`，按名单统一爬取各仓库元数据、Star 数、最新 Release 及清单/源码哈希。
+- **每小时自动同步**：`.github/workflows/sync-registry.yml` 每小时（UTC 每小时第 0 分钟，即北京时间整点）运行 `python3 tools/sync_registry.py --sync`，按名单统一爬取各仓库元数据、Star 数、最新 Release 及清单/源码哈希。GitHub Actions 的定时任务在高峰期可能延迟或跳过，也可在 Actions 页手动触发。
 - **Star 等元数据自动更新**：爬取结果直接提交到 `plugins.json`。
 - **新版本必须重新审查**：爬取发现比名单更新的版本时，**不会修改该插件的版本、源码哈希或发布时间**；只创建/更新带 `plugin-review` 标签的 issue 列出待审查版本、哈希和发布时间，客户端仍分发原已审核版本。
 - **审批后分发**：维护者人工审查通过后，手动运行 `.github/workflows/approve-plugin.yml` 的 `approve-plugin` 工作流，填入 `repository`（`owner/capslocklite-plugin-<slug>`）与 `version`。工作流重新校验该版本 Release、清单与源码哈希后才写入 `plugins.json`；新版本中的 `plugin.json.name` 若为全市场唯一的新名称，会随审批一起更新 `plugins.json.name`。

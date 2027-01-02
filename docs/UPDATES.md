@@ -14,7 +14,7 @@
 
 ## 官方自动同步
 
-`.github/workflows/sync-registry.yml` 每小时第 17 分钟（UTC，即北京时间每小时 :17）或手动触发时运行（错开整点高峰；GitHub Actions 定时调度仍可能延迟或跳过）：
+`.github/workflows/sync-registry.yml` 由 Cloudflare Worker 的 Cron Trigger 每小时整点（UTC 第 0 分钟，即北京时间整点）通过 `workflow_dispatch` 触发运行（GitHub 原生 `schedule: 0 * * * *` 作兜底；任何来源都可能延迟或跳过），也可手动触发：
 
 1. `tools/sync_registry.py --sync` 按 `plugins.json` 名单读取每个仓库的 GitHub 元数据（Star）与最新正式 Release（tag 与 `published_at`）——这是每个插件仅有的两个 GitHub API 请求。
 2. 自动更新 `stars`；同名版本内容与已审核记录不一致时只报告警告，不改写已审核字段。

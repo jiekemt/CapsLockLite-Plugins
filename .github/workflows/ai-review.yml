@@ -17,7 +17,7 @@ on:
 permissions:
   contents: read
   issues: write
-  models: read
+  copilot-requests: write
 
 concurrency:
   group: market-ai-review
@@ -34,9 +34,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install GitHub Copilot CLI
+        run: npm install -g @github/copilot@1.0.129
       - name: AI pre-review pending plugin updates
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          AI_REVIEW_MODELS: "${{ vars.AI_REVIEW_MODELS || 'openai/gpt-4.1-mini,openai/gpt-4o-mini' }}"
+          COPILOT_MODEL: ${{ vars.COPILOT_MODEL }}
           AI_REVIEW_FORCE: ${{ inputs.force }}
         run: python3 tools/ai_review.py

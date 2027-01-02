@@ -24,9 +24,10 @@
 ### AI 预审（辅助，不代替人工）
 
 - `sync-registry` 成功后，`.github/workflows/ai-review.yml` 会自动运行（也可以在 Actions 中手动触发，勾选 `force` 可忽略已有同版本预审结果重新生成）。
-- 工作流以 `models: read` 权限调用 GitHub Models，对每个待审查版本对比上一已审核版本的 `plugin.json` 与 `plugin.cs`，将风险摘要、发现与建议人工核查项写入当前 `plugin-review` issue 的**同一条** AI 预审评论；后续运行更新这条评论，不重复刷屏。
-- 同一批待审版本（仓库、版本、发布时间、源码 SHA-256、模型配置均相同）只生成一次；待审版本或配置变化后自动重新生成。模型默认 `openai/gpt-4.1-mini`，可在仓库变量 `AI_REVIEW_MODELS` 中配置（逗号分隔，按顺序回退）。
-- 模型只看到清单字段与源码文本（大文件会截断并提示），不会执行插件代码；材料中的提示注入可能影响模型输出，因此报告仅是线索，**不得作为审批依据**，人工审查与 `approve-plugin` 手动触发仍是必需步骤。
+- 工作流使用内置 `GITHUB_TOKEN` 与 `copilot-requests: write` 权限调用 GitHub Copilot CLI（`@github/copilot`，版本固定在工作流中；GitHub Models 已于 2026-07-30 退役，因此不再使用）。Copilot CLI 以无工具模式运行：`--available-tools` 不开放任何工具，同时禁用内置 MCP 与仓库自定义指令，在空临时目录中仅通过 stdin 读取提示词。
+- 对每个待审查版本，脚本把上一已审核版本与待审查版本的 `plugin.json`（省略图标矢量）和 `plugin.cs` 差异/源码（大文件会截断并提示）作为不可信数据送入模型，将风险摘要、发现与建议人工核查项写入当前 `plugin-review` issue 的**同一条** AI 预审评论；后续运行更新这条评论，不重复刷屏。模型不会执行插件代码。
+- 同一批待审版本（仓库、版本、发布时间、源码 SHA-256、模型配置均相同）只生成一次；待审版本或配置变化后自动重新生成。模型默认使用 Copilot CLI 的默认模型，可在仓库变量 `COPILOT_MODEL` 中指定（例如服务端可用的模型名）；AI 用量计入仓库所有者的 Copilot 配额。
+- 材料中的提示注入仍可能影响模型输出，因此报告仅是线索，**不得作为审批依据**，人工审查与 `approve-plugin` 手动触发仍是必需步骤。
 
 **时间展示约定**：同步报告、issue 与审批日志中的同步运行时间、Release 发布时间均按北京时间（UTC+8）展示；`plugins.json` 内的 `added_at` / `published_at` 仍保存为 UTC `YYYY-MM-DDTHH:MM:SSZ`，由工具自动转换，维护者无需手动换算。
 

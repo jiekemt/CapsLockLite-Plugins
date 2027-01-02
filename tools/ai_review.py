@@ -3,7 +3,7 @@
 
 Reads plugins.json, finds releases newer than the approved registry versions,
 fetches the approved and candidate plugin.cs / plugin.json from their release
-tags, asks GitHub Models for a conservative risk summary, and writes ONE
+tags, asks GitHub Copilot CLI for a conservative risk summary, and writes ONE
 updatable comment on the open plugin-review issue. It never writes plugins.json
 and never approves a release: manual review and approve-plugin stay mandatory.
 """
@@ -14,7 +14,10 @@ import hashlib
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -29,11 +32,9 @@ import validate_registry as vr  # noqa: E402
 BQ = chr(96)
 BACKTICKS = BQ * 3
 MARKER_PREFIX = "caps-lock-lite-ai-review"
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v2"
 REVIEW_TITLE = "插件市场待审查更新与同步提示"
 REVIEW_LABEL = "plugin-review"
-MODELS_URL = os.environ.get("AI_REVIEW_URL", "https://models.github.ai/inference/chat/completions").strip()
-DEFAULT_MODELS = "openai/gpt-4.1-mini,openai/gpt-4o-mini"
 MAX_SOURCE_CHARS = 24000
 MAX_DIFF_CHARS = 12000
 
@@ -66,10 +67,8 @@ def log(message):
     print(message, flush=True)
 
 
-def model_names():
-    raw = os.environ.get("AI_REVIEW_MODELS", DEFAULT_MODELS)
-    names = [part.strip() for part in raw.split(",") if part.strip()]
-    return names or DEFAULT_MODELS.split(",")
+def copilot_model():
+    return os.environ.get("COPILOT_MODEL", "").strip()
 
 
 def clip_text(text, limit, label):
@@ -267,71 +266,60 @@ def build_prompt(item, old_manifest, old_source, new_source, previous_error):
     return "\n".join(lines)
 
 
-def call_model(token, prompt):
-    errors = []
-    payload_base = {
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": prompt},
-        ],
-    }
-    for model in model_names():
-        payload = dict(payload_base)
-        payload["model"] = model
-        request = urllib.request.Request(
-            MODELS_URL,
-            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-            headers={
-                "Authorization": "Bearer " + token,
-                "Accept": "application/json",
-                "Content-Type": "application/json",
-                "User-Agent": "CapsLockLite-Market-AI-Review",
-            },
-            method="POST",
-        )
-        model_error = None
-        for attempt in range(3):
-            try:
-                with urllib.request.urlopen(request, timeout=150) as response:
-                    raw = response.read(2 * 1024 * 1024)
-                    content_type = response.headers.get("Content-Type", "") or "?"
-                    text = raw.decode("utf-8", "replace")
-                    try:
-                        parsed = json.loads(text)
-                    except Exception:
-                        snippet = " ".join(text.split())[:120]
-                        raise ReviewError("模型返回非 JSON（Content-Type: %s）：%s" % (content_type, snippet))
-                    choices = parsed.get("choices") if isinstance(parsed, dict) else None
-                    if not choices:
-                        raise ReviewError("模型响应缺少 choices")
-                    content = (choices[0].get("message") or {}).get("content")
-                    if isinstance(content, list):
-                        content = "".join(str(part.get("text", "")) if isinstance(part, dict) else str(part) for part in content)
-                    if not isinstance(content, str) or not content.strip():
-                        raise ReviewError("模型没有返回文本内容")
-                    return model, content.strip()
-            except urllib.error.HTTPError as exc:
-                detail = ""
-                try:
-                    detail = exc.read(400).decode("utf-8", "replace")
-                except Exception:
-                    pass
-                if exc.code in (429, 500, 502, 503, 504) and attempt < 2:
-                    time.sleep(3 * (attempt + 1))
-                    continue
-                if exc.code in (401, 403):
-                    raise ReviewError("GitHub Models 鉴权或权限失败 HTTP %d：%s" % (exc.code, " ".join(detail.split())[:180]))
-                model_error = "HTTP %d %s" % (exc.code, " ".join(detail.split())[:200])
-                break
-            except ReviewError:
-                raise
-            except (urllib.error.URLError, TimeoutError, OSError) as exc:
-                if attempt < 2:
-                    time.sleep(2 * (attempt + 1))
-                    continue
-                model_error = str(exc)
-        errors.append("%s: %s" % (model, model_error or "unknown error"))
-    raise ReviewError("；".join(errors))
+def call_model(prompt):
+    """Ask Copilot CLI for a JSON review with ALL agent tools disabled.
+
+    The plugin source is untrusted input. We pass it on stdin, run in an empty
+    temporary directory, hide every tool from the model (--available-tools with
+    no names), disable built-in MCP servers and repository instructions, and
+    never grant shell/file/network permissions. The output is only the model
+    reply, which the caller parses as JSON and publishes as an issue comment.
+    """
+    executable = os.environ.get("COPILOT_CLI", "").strip() or shutil.which("copilot")
+    if not executable:
+        raise ReviewError("未找到 copilot 命令（请先安装 @github/copilot）")
+    model = copilot_model()
+    command = [
+        executable,
+        "--no-ask-user",
+        "--silent",
+        "--no-color",
+        "--disable-builtin-mcps",
+        "--disable-client-telemetry",
+        "--no-custom-instructions",
+        "--no-auto-update",
+        "--log-level", "error",
+    ]
+    if model:
+        command.extend(["--model", model])
+    # Keep this last and pass no tool names: no shell/file/web/MCP tools exist.
+    command.append("--available-tools")
+    env = dict(os.environ)
+    env["NO_COLOR"] = "1"
+    env["CI"] = "1"
+    try:
+        with tempfile.TemporaryDirectory(prefix="capslocklite-ai-review-") as workdir:
+            completed = subprocess.run(
+                command,
+                input=prompt,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                timeout=180,
+                cwd=workdir,
+                env=env,
+            )
+    except subprocess.TimeoutExpired:
+        raise ReviewError("Copilot CLI 超时（180 秒）")
+    if completed.returncode != 0:
+        detail = " ".join((completed.stderr or completed.stdout or "").split())[:400]
+        raise ReviewError("Copilot CLI 退出码 %d：%s" % (completed.returncode, detail))
+    output = (completed.stdout or "").strip()
+    if not output:
+        raise ReviewError("Copilot CLI 没有返回内容")
+    return "copilot/" + (model or "default"), output
 
 
 def extract_json(text):
@@ -426,7 +414,8 @@ def pending_signature(pending):
         })
     blob = json.dumps({
         "prompt": PROMPT_VERSION,
-        "models": model_names(),
+        "provider": "github-copilot-cli",
+        "model": copilot_model() or "default",
         "pending": data,
     }, ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
@@ -453,7 +442,7 @@ def format_review_report(results, errors, generated_at, signature, status):
         marker_line(status, signature),
         "## AI 预审报告（仅供参考）",
         "",
-        "> 由 GitHub Models 自动生成，**不能替代人工审查**，可能存在漏报或误报。模型只看到清单与源码文本，没有执行插件代码。",
+        "> 由 GitHub Copilot CLI 自动生成，**不能替代人工审查**，可能存在漏报或误报。模型在无工具模式下只看到清单与源码文本，没有执行插件代码。",
         "",
     ]
     for entry in results:
@@ -506,7 +495,7 @@ def format_error_report(errors, generated_at, signature):
         marker_line("error", signature),
         "## AI 预审暂时不可用",
         "",
-        "> 本次未生成 AI 预审结果（GitHub Models 调用失败或材料读取失败）。这不影响待审查版本本身，仍需按人工审查清单检查源码。",
+        "> 本次未生成 AI 预审结果（Copilot CLI 调用失败或材料读取失败）。这不影响待审查版本本身，仍需按人工审查清单检查源码。",
         "",
     ]
     for error in errors:
@@ -600,7 +589,7 @@ def run_review(token, force, no_comment):
             old_manifest, old_source, previous_error = load_previous(token, item)
             new_source = fetch_source(item["owner"], item["repo_name"], item["tag"])
             prompt = build_prompt(item, old_manifest, old_source, new_source, previous_error)
-            model, content = call_model(token, prompt)
+            model, content = call_model(prompt)
             review = normalize_review(extract_json(content))
             results.append({"item": item, "review": review, "model": model})
             log("OK %s: risk=%s findings=%d model=%s" % (

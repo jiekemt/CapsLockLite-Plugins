@@ -51,7 +51,7 @@
 
 - **每小时自动同步**：Cloudflare Worker 的 Cron Trigger 在每小时整点（UTC 第 0 分钟，即北京时间整点）调用 `workflow_dispatch` 触发 `.github/workflows/sync-registry.yml`，执行 `python3 tools/sync_registry.py --sync`，按名单统一爬取各仓库元数据、Star 数、最新 Release 及清单/源码哈希；工作流内保留 GitHub 原生 `schedule: 0 * * * *` 作兜底，也可在 Actions 页手动触发。
 - **Star 等元数据自动更新**：爬取结果直接提交到 `plugins.json`。
-- **AI 预审报告（仅供参考）**：同步发现待审版本后，`.github/workflows/ai-review.yml` 会自动运行（也可在 Actions 中手动触发），通过 GitHub Models 对比上一已审核版本与待审查版本的 `plugin.json`/`plugin.cs`，在对应的 `plugin-review` issue 里创建或更新一条 AI 预审报告评论。AI 预审不会写入 `plugins.json`，也不能触发审批；模型输出可能漏报或误报，最终仍以人工审查为准。
+- **AI 预审报告（仅供参考）**：同步发现待审版本后，`.github/workflows/ai-review.yml` 会自动运行（也可在 Actions 中手动触发），通过 GitHub Copilot CLI 对比上一已审核版本与待审查版本的 `plugin.json`/`plugin.cs`，在对应的 `plugin-review` issue 里创建或更新一条 AI 预审报告评论。它使用内置 `GITHUB_TOKEN` 与 `copilot-requests: write` 权限（AI 用量计入仓库所有者的 Copilot 配额，需要可用的 Copilot 订阅），调用 Copilot CLI 时不开放任何工具。AI 预审不会写入 `plugins.json`，也不能触发审批；模型输出可能漏报或误报，最终仍以人工审查为准。
 - **新版本必须重新审查**：爬取发现比名单更新的版本时，**不会修改该插件的版本、源码哈希或发布时间**；只创建/更新带 `plugin-review` 标签的 issue 列出待审查版本、哈希和发布时间，客户端仍分发原已审核版本。
 - **审批后分发**：维护者人工审查通过后，手动运行 `.github/workflows/approve-plugin.yml` 的 `approve-plugin` 工作流，填入 `repository`（`owner/capslocklite-plugin-<slug>`）与 `version`。工作流重新校验该版本 Release、清单与源码哈希后才写入 `plugins.json`；新版本中的 `plugin.json.name` 若为全市场唯一的新名称，会随审批一起更新 `plugins.json.name`。
 - **新插件上架**：在插件的 `plugin.json` 中内嵌矢量 `icon` 并发布正式 Release，然后运行 `python3 tools/sync_registry.py --add owner/repo --name "显示名"` 生成完整条目；初始版本随 PR 一起审查。详见 [docs/SUBMISSION.md](docs/SUBMISSION.md)。
